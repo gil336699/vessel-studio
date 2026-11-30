@@ -1,5 +1,15 @@
 # Vessel Studio Changelog
 
+## 1.6.0 2026-11-29
+
+Cleaner loops, closer to a real leaf's net.
+
+- **Loops close where veins stop just short of each other.** When growth stops, a vein end within the kill distance of another vein, far enough along the tree, joins it, so the loop closes. Before, a vein that set out toward an attractor another vein reached first stopped a hair short, leaving the loop open: 91 such ends in Leaf with loops on A4 and 212 in Capillary, now none.
+- **Leave out stubs,** a new switch under Loops, on by default, leaves vein ends of one or two segments out of the view and every export. They were 82 % of Leaf with loops' dead ends and 88 % of Capillary's, the short ticks poking into the loops. Longer free ends stay, as real leaves have freely ending veinlets inside their loops. The view tidies once growth pauses.
+- **Leaf with loops grows a thin midrib that keeps its heading,** with smooth main veins rather than thick ones that zig-zag: Keep heading 80 %, Murray exponent 3 and a narrower Max width. Its main veins turned 21.8° on average from one segment to the next; now under 10°.
+  - The steadier veins leave a few more attractors where no vein can grow: 20–42 of 4,500 on Gil's test shapes (under 1 %), against 1–13 before. The status counts them, as before.
+- Open veins grow exactly as in 1.5.0; only designs with Loops on grow differently.
+
 ## 1.5.0 2026-11-25
 
 Two systems that grow together, as Vessel Studio 3D grows them. Before, Vessel Studio grew one system only.

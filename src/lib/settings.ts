@@ -17,7 +17,8 @@ export type Settings = {
   // each other by `repel`; Join's trees pull each other's tips by `tipPull`, and `trim` leaves out their dead ends.
   systems: number; coupling: Coupling; gap: number; repel: number; tipPull: number; trim: boolean
   // Growth. attraction 0 means no limit, as in Runions' leaves.
-  segment: number; kill: number; attraction: number; loops: boolean
+  // tidy: with loops, stubs of one or two segments are left out of the view and exports.
+  segment: number; kill: number; attraction: number; loops: boolean; tidy: boolean
   inertia: number; wiggle: number; pull: number; pullMode: PullMode
   apart: boolean; leafGrowth: boolean; leafSteps: number; speed: number
   // Style
@@ -33,7 +34,7 @@ export const DEFAULTS: Settings = {
   shape: 'leaf', invert: false, clearance: 0,
   count: 4000, placement: 'even', seed: 1,
   systems: 1, coupling: 'join', gap: 0.6, repel: 0.3, tipPull: 0.6, trim: true,
-  segment: 1, kill: 2, attraction: 0, loops: false,
+  segment: 1, kill: 2, attraction: 0, loops: false, tidy: true,
   inertia: 0.25, wiggle: 0.1, pull: 0, pullMode: 'up',
   apart: true, leafGrowth: true, leafSteps: 260, speed: 3,
   widthRule: 'murray', tipWidth: 0.25, maxWidth: 3, exponent: 2.5,
@@ -120,7 +121,7 @@ export const PRESETS: { id: PresetName; label: string; tip: string; values: Pres
   { id: 'leaf', label: 'Leaf', tip: 'Open veins in a leaf, growing outward from its base, main veins first.', roots: 'shape',
     values: { systems: 1, shape: 'leaf', loops: false, leafGrowth: true, count: 4000, placement: 'even', inertia: 0.25, wiggle: 0.1, pull: 0, attraction: 0, widthRule: 'murray', exponent: 2.5, veinColor: '#2f4a1f' } },
   { id: 'loops', label: 'Leaf with loops', tip: 'Closed veins: veins from several sides meet and join, like a real leaf’s fine net.', roots: 'shape',
-    values: { systems: 1, shape: 'leaf', loops: true, leafGrowth: true, count: 4500, placement: 'even', inertia: 0.1, wiggle: 0.05, pull: 0, attraction: 0, widthRule: 'murray', exponent: 2, veinColor: '#4a3b1f' } },
+    values: { systems: 1, shape: 'leaf', loops: true, tidy: true, leafGrowth: true, count: 4500, placement: 'even', inertia: 0.8, wiggle: 0.05, pull: 0, attraction: 0, widthRule: 'murray', exponent: 3, veinColor: '#4a3b1f' } },
   { id: 'tree', label: 'Tree', tip: 'A trunk that climbs to its crown and branches there, pulled upward, with more twigs near the crown’s edge.', roots: 'shape',
     values: { systems: 1, shape: 'tree', loops: false, leafGrowth: false, count: 2500, placement: 'edge', inertia: 0.3, wiggle: 0.15, pull: 0.35, pullMode: 'up', attraction: 0, widthRule: 'murray', exponent: 2.2, veinColor: '#3b2f25' } },
   // Gil's BioVessel Pro presets: inertia, wiggle and thickness kept, density turned into a count.
@@ -129,7 +130,7 @@ export const PRESETS: { id: PresetName; label: string; tip: string; values: Pres
   { id: 'neural', label: 'Neural', tip: 'Fine, wandering branches that change direction often, like nerves.', roots: 'centre',
     values: { systems: 1, shape: 'ellipse', loops: false, leafGrowth: false, count: 6000, placement: 'random', inertia: 0.2, wiggle: 0.8, pull: 0, attraction: 0, widthRule: 'murray', exponent: 3, veinColor: '#5b3fa8' } },
   { id: 'capillary', label: 'Capillary', tip: 'A dense, even bed of small vessels that join into loops.', roots: 'centre',
-    values: { systems: 1, shape: 'ellipse', loops: true, leafGrowth: false, count: 5000, placement: 'even', inertia: 0.4, wiggle: 0.3, pull: 0, attraction: 0, widthRule: 'murray', exponent: 3, veinColor: '#c2185b' } },
+    values: { systems: 1, shape: 'ellipse', loops: true, tidy: true, leafGrowth: false, count: 5000, placement: 'even', inertia: 0.4, wiggle: 0.3, pull: 0, attraction: 0, widthRule: 'murray', exponent: 3, veinColor: '#c2185b' } },
   // Two systems, as Vessel Studio 3D grows them.
   { id: 'join', label: 'Inlet to outlet', tip: 'An inlet tree and an outlet tree grow from opposite ends and join where they meet, so flow can pass from one to the other, as through a microfluidic chip.', roots: 'ends',
     values: { systems: 2, coupling: 'join', shape: 'ellipse', loops: false, leafGrowth: false, count: 2000, placement: 'even', inertia: 0.3, wiggle: 0.08, pull: 0, attraction: 0, tipPull: 0.6, trim: true, widthRule: 'murray', exponent: 3, veinColor: '#c0392b', veinColorB: '#6b55b8', linkColor: '#d4a017' } },
@@ -144,6 +145,8 @@ export function applyPreset(s: Settings, name: PresetName): Settings {
   const k = Math.min(s.width, s.height) / 200
   const scaled: Partial<Settings> = { segment: round(1.0 * k), kill: round(2.0 * k), tipWidth: round(0.22 * k, 3), maxWidth: round(2.6 * k, 2), gap: round(0.6 * k, 2) }
   if (name === 'loops' || name === 'capillary') scaled.kill = round(1.2 * k)
+  // Leaf with loops: a thin midrib that keeps its heading, as in a real leaf, rather than a thick one that zig-zags.
+  if (name === 'loops') scaled.maxWidth = round(1.6 * k, 2)
   if (name === 'tree') { scaled.kill = round(3 * k); scaled.maxWidth = round(5 * k, 2) }
   // A shape the user brought in stays: a preset sets how veins grow and look, not what they grow in.
   const kept: Partial<Settings> = s.shape === 'imported' ? { shape: 'imported' } : {}

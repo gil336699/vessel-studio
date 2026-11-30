@@ -62,6 +62,27 @@ export function trimDeadEnds(parent: ArrayLike<number>, n: number, links: ArrayL
   return keep
 }
 
+// Loops: vein ends that are stubs of at most `max` segments back to a fork, a join or a root, left out. Closed
+// venation leaves many: a vein that set out toward an attractor another vein reached first stops a segment or two
+// along. Longer free ends stay, as real leaves have freely ending veinlets in their loops. `keep` already marks
+// points left out (0). Returns 1 for each point kept.
+export function pruneStubs(parent: ArrayLike<number>, n: number, joins: ArrayLike<number>, max: number, keep?: Uint8Array | null): Uint8Array {
+  const out = keep ? keep.slice() : new Uint8Array(n).fill(1)
+  const kids = new Int32Array(n), joined = new Uint8Array(n)
+  for (let v = 0; v < n; v++) if (parent[v] >= 0 && out[v]) kids[parent[v]]++
+  for (let i = 0; i < joins.length; i++) joined[joins[i]] = 1
+  const run: number[] = []
+  for (let v = 0; v < n; v++) {
+    if (!out[v] || kids[v] !== 0 || joined[v] || parent[v] < 0) continue
+    run.length = 0
+    run.push(v)
+    let a = parent[v]
+    while (a >= 0 && parent[a] >= 0 && kids[a] === 1 && !joined[a] && run.length <= max) { run.push(a); a = parent[a] }
+    if (run.length <= max) for (const r of run) out[r] = 0
+  }
+  return out
+}
+
 // A vein between forks: its points and its width. A chain's width never changes along it, because a point
 // with one child feeds exactly the ends its child does.
 // system: the system it belongs to, with two or three (0 is A); link: a join between Join's two trees.

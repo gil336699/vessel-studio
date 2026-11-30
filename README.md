@@ -79,22 +79,22 @@ Measured on Gil's five test shapes (2026-11-18, in `test-fixtures/`), each impor
 
 | Test shape | Outlines in the file → read | Bands | Area filled as drawn → as read | Open veins: points, attractors left | Loops: points, attractors left |
 | --- | --- | --- | --- | --- | --- |
-| 1-01, rounded triangle with a window | 4 → 2 | 2, 0.80 mm | 987 → 45,172 mm² | 3,608, 4 of 4,000 | 8,070, 2 of 4,500 |
-| 1-02, lens with a round hole | 4 → 2 | 2, 0.96 mm | 946 → 28,119 mm² | 2,501, 0 | 6,014, 1 |
-| 1-03, blob with a hooked slot | 4 → 2 | 2, 0.81 mm | 1,478 → 66,574 mm² | 4,817, 0 | 10,071, 3 |
-| 1-04, curled band, drawn as stroked lines | 2 | none | 34,440 mm² | 3,007, 0 | 6,986, 4 |
-| 1-05, branching outline | 1 | none | 46,979 mm² | 3,761, 0 | 8,259, 13 |
+| 1-01, rounded triangle with a window | 4 → 2 | 2, 0.80 mm | 987 → 45,172 mm² | 3,608, 4 of 4,000 | 8,585, 31 of 4,500 |
+| 1-02, lens with a round hole | 4 → 2 | 2, 0.96 mm | 946 → 28,119 mm² | 2,501, 0 | 6,301, 20 |
+| 1-03, blob with a hooked slot | 4 → 2 | 2, 0.81 mm | 1,478 → 66,574 mm² | 4,817, 0 | 10,854, 40 |
+| 1-04, curled band, drawn as stroked lines | 2 | none | 34,440 mm² | 3,007, 0 | 7,027, 28 |
+| 1-05, branching outline | 1 | none | 46,979 mm² | 3,761, 0 | 8,616, 42 |
 
-Across the ten runs, 57,094 vein points and 63,170 segments and joins were checked against the shape: none is outside it, none crosses an edge, and none lies on one of Gil's drawn lines.
+Across the ten runs, 59,077 vein points and 66,425 segments and joins were checked against the shape: none is outside it, none crosses an edge, and none lies on one of Gil's drawn lines.
 
 With **Edge clearance** typed into the Shape tab, and a second root clicked just below each shape:
 
 | Test shape, preset | Edge clearance | Vein points | Attractors left | Nearest vein point to an edge | Segments or joins closer than the clearance |
 | --- | --- | --- | --- | --- | --- |
 | 1-01, Leaf | 3 mm | 3,369 | 0 of 4,000 | 3.03 mm | 0 |
-| 1-04, Leaf with loops | 2 mm | 6,463 (1,336 joins) | 4 of 4,500 | 2.002 mm | 0 |
+| 1-04, Leaf with loops | 2 mm | 6,279 (1,182 joins) | 31 of 4,500 | 2.001 mm | 0 |
 
-With the clearance at 0, every preset and every run above grew exactly what 1.0.0 grew. With it, the roots are placed again for the clearance since 1.4.0, rather than moved in from where they were, so the two runs above grow a little differently from 1.3.0's.
+With the clearance at 0, every open run above grew exactly what 1.0.0 grew; the loop runs are 1.6.0's, which closes near misses and grows Leaf with loops with more Keep heading. With it, the roots are placed again for the clearance since 1.4.0, rather than moved in from where they were, so the two runs above grow a little differently from 1.3.0's.
 
 ### With pen plotters, lasers, Fusion and 3D printers
 
@@ -168,7 +168,8 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 | Segment length | Distance between neighbouring vein points. |
 | Kill distance | How close a vein must come to use up an attractor. Smaller makes denser, finer veins (Runions 2005, Fig. 9). Keep it at least the segment length. |
 | Limit attraction distance | Off by default, as for Runions' leaves: every attractor pulls its nearest vein however far away. On, only veins within the distance feel it, and tips wander. |
-| Loops | Closed venation. An attractor pulls every vein point in its relative neighbourhood and waits until all of them arrive, then they join there with a real join, closing a loop. Veins less than 8 segments apart along the tree don't join, so no tiny bulbs. |
+| Loops | Closed venation. An attractor pulls every vein point in its relative neighbourhood and waits until all of them arrive, then they join there with a real join, closing a loop. Veins less than 8 segments apart along the tree don't join, so no tiny bulbs. When growth stops, a vein end within the kill distance of another vein, more than 8 segments away along the tree, joins it, so loops a vein stopped just short of close. |
+| Leave out stubs | With Loops: vein ends of one or two segments are left out of the view and exports, once growth pauses. On by default. Longer free ends stay, as real leaves have freely ending veinlets in their loops. |
 | Leaf growth | The outline grows about the first root from 6 % to full size over the steps set; in a drawing of separate parts, each part grows about the first root in it. Attractors join in as it reaches them, so main veins form first (marginal growth, Runions 2005). Choosing Row or Edge roots turns it off, as the other roots would wait on the first. |
 | Keep veins apart | Refuses a new point within 0.45 segments of another vein. A refused open vein's step uses up the attractors it would have reached; with Loops, they wait for the other veins. Off grows as the older pages did. |
 | Keep heading | Blends a growing vein's step with its last heading, 0–95 %. Side branches always start toward their own attractors. |
@@ -217,7 +218,7 @@ These rules make it fast and repeatable:
 **An honest note on its limits:**
 - It is a picture-making model, not a physiological one: Murray widths come from the number of vein ends each vein feeds, not from a flow solve. On a loop, a join takes the thinner end's width.
 - A vein can't grow round an obstacle to reach an attractor it can't see. It grows toward attractors it can see, and gets there in the end.
-- A handful of attractors can end up just beyond the kill distance of two veins, where no step is allowed. The status counts them: at most 14 of 4,500 (0.3 %) in the presets and Gil's test shapes, and up to 78 of 4,500 (1.7 %) on his pill outlines with loops.
+- A handful of attractors can end up just beyond the kill distance of two veins, where no step is allowed. The status counts them: at most 42 of 4,500 (0.9 %) in the presets and Gil's test shapes, and up to 78 of 4,500 (1.7 %) on his pill outlines with loops.
 
 ## Known limits
 
@@ -227,9 +228,9 @@ Engine timings were measured in Node on this Mac (Apple silicon), best of 3 runs
 | --- | --- | --- | --- | --- | --- | --- |
 | Leaf, A4, 4,000 attractors | 64 ms | 266 | 6,286 | 66 ms | 0.25 ms | 4,003 |
 | Leaf, A3, 20,000, 0.5 mm segments | 377 ms | 786 | 49,893 | 2,055 ms | 2.61 ms | 382 |
-| Leaf with loops, A4, 4,500 | 74 ms | 269 | 12,984 | 295 ms | 1.10 ms | 913 |
+| Leaf with loops, A4, 4,500 | 78 ms | 269 | 13,994 | 311 ms | 1.16 ms | 865 |
 | Loops, A3, 20,000, 0.5 mm | 371 ms | 787 | 92,333 | 11,102 ms | 14.11 ms | 71 |
-| Capillary, A4, 5,000 | 82 ms | 140 | 17,949 | 1,240 ms | 8.86 ms | 113 |
+| Capillary, A4, 5,000 | 82 ms | 140 | 17,949 | 1,273 ms | 9.09 ms | 110 |
 | Inlet to outlet, A4, 2,000 shared (52 joins) | 32 ms | 174 | 6,626 | 481 ms | 2.76 ms | 362 |
 | Two interwoven, A4, 3,000 a system | 99 ms | 149 | 12,750 | 754 ms | 5.06 ms | 198 |
 

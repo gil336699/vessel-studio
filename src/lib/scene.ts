@@ -5,7 +5,7 @@
 // narrowed where two systems pass closer than the gap.
 import type { Root } from '../veins/engine'
 import type { Ring } from '../veins/geometry'
-import { chains, safeCurves, separateWidths, trimDeadEnds, veinWidths, type Chain } from '../veins/network'
+import { chains, pruneStubs, safeCurves, separateWidths, trimDeadEnds, veinWidths, type Chain } from '../veins/network'
 import type { Region } from '../veins/region'
 import { interweaving, joining, widthSettings, type Settings } from './settings'
 
@@ -13,6 +13,9 @@ export type Mirror = {
   x: ArrayLike<number>; y: ArrayLike<number>; parent: ArrayLike<number>; joins: ArrayLike<number>; points: number
   sys?: ArrayLike<number>; links?: ArrayLike<number>
 }
+
+// The longest stub Leave out stubs leaves out, in segments.
+export const STUB_SEGMENTS = 2
 
 export type Scene = {
   width: number; height: number
@@ -29,7 +32,9 @@ export type Scene = {
 export function veinLayout(s: Settings, net: Mirror, settled = true): { widths: Float64Array; keep: Uint8Array | null; closest: number } {
   const n = net.points
   // Trimming needs joins to keep: before the trees meet, every end is a dead end, and trimming would leave nothing.
-  const keep = settled && joining(s) && s.trim && net.links && net.links.length > 0 ? trimDeadEnds(net.parent, n, net.links) : null
+  let keep = settled && joining(s) && s.trim && net.links && net.links.length > 0 ? trimDeadEnds(net.parent, n, net.links) : null
+  // Loops: stubs of one or two segments are left out, once growth pauses, as tips still growing are stubs too.
+  if (settled && s.loops && !joining(s) && s.tidy) keep = pruneStubs(net.parent, n, net.joins, STUB_SEGMENTS, keep)
   let widths = veinWidths(net.parent, n, widthSettings(s), keep), closest = Infinity
   if (settled && interweaving(s) && net.sys) ({ widths, closest } = separateWidths(net.x, net.y, net.parent, net.sys, n, widths, s.gap))
   return { widths, keep, closest }
@@ -46,7 +51,7 @@ export function sceneOf(s: Settings, rings: Ring[], net: Mirror, attractors: Flo
   let veins: Chain[] | null = null
   if (s.showVeins && net.points > 1) {
     const { widths, keep } = veinLayout(s, net, opts.settled ?? true)
-    veins = chains(net.x, net.y, net.parent, net.joins, net.points, widths, several ? { sys: net.sys, links: joining(s) ? net.links : null, keep } : {})
+    veins = chains(net.x, net.y, net.parent, net.joins, net.points, widths, several ? { sys: net.sys, links: joining(s) ? net.links : null, keep } : { keep })
   }
   return {
     width: s.width, height: s.height, systems: several ? s.systems : 1,

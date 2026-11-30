@@ -708,6 +708,8 @@ export class Engine {
     }
     // Join: when growth stops, loose tips join the other tree if it is near and the join keeps the rules.
     if (this.done && this.joining) linkedNow += this.settleLinks()
+    // Loops: when growth stops, vein ends that stopped just short of another vein close the loop there.
+    if (this.done && !open) joined += this.closeNearMisses()
     this.live -= usedNow.length
     return { grew, joined, linked: linkedNow, used: usedNow }
   }
@@ -759,6 +761,32 @@ export class Engine {
       if (taken) { this.used[s] = USED; out.push(s) }
     }
     return out
+  }
+
+  // Loops, at the end: a vein end (no child, no join) within the kill distance of another vein of its own system,
+  // more than minLoop segments away along the tree, joins its nearest such point, if the straight join stays inside
+  // the shape and clear of its edges (and, interwoven, of other systems' veins). Without it, a vein that lost the
+  // attractor it grew toward, as another vein reached it first, stops a hair short of its neighbour, leaving the
+  // loop open. Returns the number of joins.
+  private closeNearMisses(): number {
+    const P = this.params, n = this.xs.length, X = this.xs.data, Y = this.ys.data, SYS = this.sysOf.data, T = this.T
+    const joined = new Uint8Array(n), L = this.joinList.data
+    for (let i = 0; i < this.joinList.length; i++) joined[L[i]] = 1
+    let made = 0
+    for (let v = 0; v < n; v++) {
+      if (this.kids.data[v] !== 0 || joined[v] || this.parents.data[v] < 0) continue
+      let u = -1, near = P.kill * P.kill
+      this.grid.near(X[v], Y[v], P.kill, X, Y, (id, d2) => {
+        if (id === v || (T > 1 && SYS[id] !== SYS[v]) || !(d2 < near || (d2 === near && id < u))) return
+        if (this.treeGap(v, id, P.minLoop) > P.minLoop) { near = d2; u = id }
+      })
+      if (u < 0 || !this.joinable(v, u)) continue
+      if (this.weaving && this.blocker(X[v], Y[v], X[u], Y[u], SYS[v], Math.max(0, P.gap ?? 0)) >= 0) continue
+      this.join(v, u)
+      joined[v] = 1; joined[u] = 1
+      made++
+    }
+    return made
   }
 
   // Join, at the end: each loose tip within two kill distances of the other tree joins its nearest point there, if

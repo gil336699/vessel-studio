@@ -95,6 +95,9 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
         tip={weave ? 'Veins of the same system from several sides grow to the same attractor and join, closing loops; each system makes its own net. Slower.'
           : 'Veins from several sides grow to the same attractor and join, closing loops like a leaf’s fine net; slower.'}
         onChange={loops => change({ loops }, 'loops')} />
+      {s.loops && !join && <SwitchField label="Leave out stubs" checked={s.tidy}
+        tip="Leave out vein ends of one or two segments, left where a vein set out toward an attractor another vein reached first; longer free ends stay, as in real leaves. The view tidies once growth pauses."
+        onChange={tidy => change({ tidy }, 'tidy')} />}
       <SwitchField label="Leaf growth" checked={s.leafGrowth}
         tip="The shape grows out from the first root, so main veins form first and finer ones fill in after."
         onChange={leafGrowth => change({ leafGrowth }, 'leafGrowth')} />
