@@ -1,5 +1,16 @@
 # Vessel Studio Changelog
 
+## 1.7.0 2026-12-02
+
+Veins never cross. A sweep of 693 designs, every preset and setting, found crossings in 417 of them; now none, unless Keep veins apart is off.
+
+- **No vein crosses another.** Each new step, each loop join and each join between Join's trees is checked against the veins around it. Before, a vein could grow across another of its own system or across a join: Two interwoven crossed itself in every one of 60 test designs, about 65 times each, loops crossed in 53 of 60 and Inlet to outlet in 58 of 60. Over the whole sweep, 993,169 crossings, now 407, all with Keep veins apart off.
+- **Loops still close where veins stop just short,** now at the nearest point a join can reach without crossing a vein.
+- **Two interwoven with Keep veins apart off** no longer piles up points. A vein turned away from the other system grew a new point in the same place every step: 128,173 points and 12 s on A4, with an 8 MB SVG. Now 13,414 points in 0.9 s.
+- **Two interwoven grows 45 % faster** (413 ms on A4, from 753), as an attractor a vein hides from a step is used up, as one past an edge is. One system grows at the same speed, within 2–8 %.
+- Designs that had no crossing grow exactly as in 1.6.0: all 251 one-tree designs of the sweep that had none.
+- **A catalogue** of 32 designs from the sweep is in the README and as a PDF with the release.
+
 ## 1.6.0 2026-11-29
 
 Cleaner loops, closer to a real leaf's net.

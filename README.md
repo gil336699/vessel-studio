@@ -19,6 +19,10 @@ It rebuilds Gil's older space colonization pages (Vessel Lab, Basic, BioVessel P
 
 ![The eight presets, grown by the app's engine on A4: Leaf, open veins from the base with a midrib; Leaf with loops, a fine closed net; Tree, a trunk branching into its crown; Arterial, long smooth vessels from the centre; Neural, fine wandering branches; Capillary, a dense bed of small loops; Inlet to outlet, a red inlet tree from the bottom and a purple outlet tree from the top that join in the middle; Two interwoven, red and purple systems from roots round the edge, woven through each other without touching.](docs/presets.png)
 
+![A catalogue of 32 designs from a sweep of 693, in four rows. Eight presets. Any shape: an ellipse, a rectangle, a ring and a tree, open, with loops, inlet to outlet and two interwoven. How veins grow: Keep heading 0 % and 95 %, Wiggle 150 %, Pull up 50 %, a kill distance five segments long, 16,000 attractors, Leaf growth off, and a tree with loops. Widths and systems: Murray exponents 1.5, 2 and 4, Max width three times, three interwoven systems, a 3 mm gap, an 8 mm edge clearance, and Join's dead ends kept.](docs/catalogue.jpg)
+
+The catalogue is also a [PDF](https://github.com/gil336699/vessel-studio/releases/download/v1.7.0/vessel-studio-catalogue.pdf).
+
 ## Run
 
 ```bash
@@ -204,7 +208,7 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 Each step does three things.
 
 1. **Pair.** Every live attractor finds its nearest vein point. If that's closer than the kill distance, the attractor is used up. Otherwise it pulls, if the point is within the attraction distance and can see it past the shape's edges. With Loops on, it pulls every point of its relative neighbourhood instead: v counts unless some u is nearer both the attractor and v.
-2. **Grow.** Every pulled point grows one new point a segment length away. Its direction is the average of the unit vectors to its attractors, blended with Keep heading and Wiggle, plus Pull. A step that would leave the shape, cross an edge, come nearer an edge than the edge clearance, or land on another vein is refused. The clearance is measured from the whole segment, not just its end, so a vein can't cut close past a corner.
+2. **Grow.** Every pulled point grows one new point a segment length away. Its direction is the average of the unit vectors to its attractors, blended with Keep heading and Wiggle, plus Pull. A step that would leave the shape, cross an edge, come nearer an edge than the edge clearance, land on another vein, or cross one is refused. Loop joins and the joins between Join's trees never cross a vein either, and an attractor that a vein hides from a step is used up, as one past an edge is. The clearance is measured from the whole segment, not just its end, so a vein can't cut close past a corner.
 3. **Add.** The step's new points go in together, so the result never depends on visiting order.
 
 These rules make it fast and repeatable:
@@ -213,7 +217,7 @@ These rules make it fast and repeatable:
 - **Grids for the shape.** Inside tests use bands of edges and crossing tests walk a grid of edges, so imported outlines with thousands of points stay fast. Outlines are sorted by position and swept, so only those whose boxes meet are tested for nesting, and the nearest edge to a point is found on the grid: a drawing of 968 outlines is read in 52 ms (26 s when every pair was tested), and 10,000 small letters with holes import in 1.9 s (32 s in 1.3.0).
 - **The same result every time.** Everything is seeded, and the project file holds the whole state, the random generator's included.
 - **A worker.** The engine runs off the page and sends one frame at a time, after the page has drawn the last one. Frames carry only new points, with their systems.
-- **Systems.** With two or three, each attractor keeps a nearest point in each tree it feeds, and each point knows its system and, for the gap, the vein ends it feeds. The tests check that no two systems' veins come nearer than the gap along any segment, that Join's trees never cross and join only within the kill distance, that trimmed, every end left is a join and the inlet reaches the outlet, and that a run saved part way, joins and all, carries on exactly as an unbroken one.
+- **Systems.** With two or three, each attractor keeps a nearest point in each tree it feeds, and each point knows its system and, for the gap, the vein ends it feeds. The tests check that no two systems' veins come nearer than the gap along any segment, that no vein crosses another, of its own system or another, nor a join, in full-size designs where they used to, that Join's trees join only within two kill distances, that trimmed, every end left is a join and the inlet reaches the outlet, and that a run saved part way, joins and all, carries on exactly as an unbroken one.
 
 **An honest note on its limits:**
 - It is a picture-making model, not a physiological one: Murray widths come from the number of vein ends each vein feeds, not from a flow solve. On a loop, a join takes the thinner end's width.
@@ -236,6 +240,8 @@ Engine timings were measured in Node on this Mac (Apple silicon), best of 3 runs
 
 The two systems' rows were measured on 2026-11-25 the same way. One system is as fast as in 1.4.0: best of 5, the A4 Leaf grows in 66 ms (1.4.0: 64–66 ms), Leaf with loops in 286 ms (282–289 ms) and Capillary in 1,248 ms (1,240–1,245 ms).
 
+1.7.0 checks every new vein for crossings. Against 1.6.0, best of 6 runs each on 2026-12-02: one system 2–8 % slower (Leaf 75 ms against 70, Leaf with loops 342 ms against 326, Capillary 1,335 ms against 1,379), Inlet to outlet the same (493 ms) and Two interwoven 45 % faster (413 ms against 753), as it no longer grows veins across its own.
+
 - **In the app** at the default Speed (3 steps a frame), growth is held to the screen: about 186 steps a second, so the A4 leaf takes 1.5 s. At Speed 40 the A3 leaf of 20,000 attractors took 2.06 s and 2.12 s in two runs, as fast as the engine alone.
 - **In a background tab** growth carries on at about half the speed: 182 steps in 6 s at Speed 1, about 30 a second, against 60 in front.
 - **Size caps:** 20,000 attractors and 400,000 vein points. A session larger than about 4.5 MB isn't kept in the browser between visits, and the File tab says so; save a project instead.
@@ -245,6 +251,8 @@ The two systems' rows were measured on 2026-11-25 the same way. One system is as
 - **Two systems on a flat sheet keep each other out.** Whichever reaches an area first holds it, so interwoven systems from the two ends of a shape interweave only where they meet; roots round the edge, taking turns, interweave them throughout. A few attractors can be left where no vein could grow, as with one system: 1 of 6,000 in Two interwoven on A4.
 - **Inlet and outlet go at the ends of the shape's box,** across its longer side. In a curled shape, such as a band that turns back on itself, drag them to the ends you want.
 - **Very thin frames read as lines.** Two nested outlines of one compound path less than 3 % of their size apart all the way round are read as one outlined stroke. A frame that thin can't hold veins anyway, and the status says when it happens.
+- **Keep veins apart off grows as the older pages did.** Veins may then cross, as they did there: 2 crossings in Arterial and 20 in Leaf with loops on A4. Two interwoven systems still never touch.
+- **Tip pull 0 % leaves Inlet to outlet almost empty once trimmed.** Without the pull, the two trees join in only a couple of places, so Trim dead ends leaves about a tenth of the veins. Keep Tip pull at 30 % or more, or turn Trim dead ends off.
 - **Veins reach the outline unless Edge clearance is set.** Without it, vein centre lines come as close as 0.002 mm to the outline, so a vein's stroke width can overlap a drawn line. The clearance is for centre lines: to keep a vein's whole stroke clear, set it to at least half the widest vein that runs near the edge.
 
 ## Rebuilt from Gil's older pages

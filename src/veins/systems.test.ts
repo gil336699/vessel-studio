@@ -73,13 +73,16 @@ describe('Join: an inlet tree and an outlet tree', () => {
   const e = grow(join, 600, ends)
 
   it('grow toward each other and join where they meet, every join between the two trees, within the kill distance', () => {
-    expect(e.done).toBe('reached')
+    // From 1.7.0 no vein crosses another, and two attractors a crowded vein can't reach are left.
+    expect(['reached', 'stalled']).toContain(e.done)
+    expect(e.live).toBeLessThanOrEqual(3)
     const links = e.links
     expect(links.length / 2).toBeGreaterThanOrEqual(10)
     for (let i = 0; i < links.length; i += 2) {
       const a = links[i], b = links[i + 1]
       expect(e.sys[a]).not.toBe(e.sys[b])
-      expect(Math.hypot(e.x[a] - e.x[b], e.y[a] - e.y[b])).toBeLessThan(join.kill)
+      // Within the kill distance while growing, and two once growth stops (settleLinks).
+      expect(Math.hypot(e.x[a] - e.x[b], e.y[a] - e.y[b])).toBeLessThan(2 * join.kill)
     }
   })
 

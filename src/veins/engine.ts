@@ -198,6 +198,9 @@ export class Engine {
   private joinsAt = new Map<number, number[]>()
   private joinList = new Grow('i')
   private linkList = new Grow('i')
+  // Every loop join and link by both its ends, and the longest segment drawn, for the crossing test.
+  private bridges = new Map<number, number[]>()
+  private longest = 0
   private grid: PointGrid
   private rng: Rng
   step = 0
@@ -320,13 +323,17 @@ export class Engine {
       this.ends.push(1)
       if (parent >= 0 && this.kids.data[parent] > 0) for (let a = parent; a >= 0; a = this.parents.data[a]) this.ends.data[a]++
     }
-    if (parent >= 0) this.kids.data[parent]++
+    if (parent >= 0) {
+      this.kids.data[parent]++
+      this.longest = Math.max(this.longest, Math.hypot(x - this.xs.data[parent], y - this.ys.data[parent]))
+    }
     this.grid.add(id, x, y)
     return id
   }
 
   private join(a: number, b: number) {
     this.joinList.push(a); this.joinList.push(b)
+    this.bridge(a, b)
     if (!this.weaving) return
     for (const [p, q] of [[a, b], [b, a]]) { const list = this.joinsAt.get(p); if (list) list.push(q); else this.joinsAt.set(p, [q]) }
   }
@@ -334,6 +341,35 @@ export class Engine {
   private link(a: number, b: number) {
     this.linkList.push(a); this.linkList.push(b)
     this.linked.data[a] = 1; this.linked.data[b] = 1
+    this.bridge(a, b)
+  }
+
+  private bridge(a: number, b: number) {
+    for (const [p, q] of [[a, b], [b, a]]) { const list = this.bridges.get(p); if (list) list.push(q); else this.bridges.set(p, [q]) }
+    this.longest = Math.max(this.longest, Math.hypot(this.xs.data[a] - this.xs.data[b], this.ys.data[a] - this.ys.data[b]))
+  }
+
+  // Whether a new vein from a to b would cross or touch a vein already there: a segment from a point to its parent, a
+  // loop join or a link. Veins that meet it at its own ends, the points `ia` and `ib` (-1 for a point not yet added),
+  // don't count. Any vein that crosses it has a point within half its length and the longest segment of its middle.
+  private crossesVein(ax: number, ay: number, bx: number, by: number, ia: number, ib: number): boolean {
+    const xs = this.xs.data, ys = this.ys.data, parent = this.parents.data
+    const R = Math.hypot(bx - ax, by - ay) / 2 + this.longest
+    const lx = Math.min(ax, bx), hx = Math.max(ax, bx), ly = Math.min(ay, by), hy = Math.max(ay, by)
+    // Segment p–q meets a–b; most are ruled out by their boxes alone.
+    const meets = (p: number, q: number) => {
+      if (p === ia || p === ib || q === ia || q === ib) return false
+      const px = xs[p], py = ys[p], qx = xs[q], qy = ys[q]
+      if ((px < lx && qx < lx) || (px > hx && qx > hx) || (py < ly && qy < ly) || (py > hy && qy > hy)) return false
+      return segmentDistance(ax, ay, bx, by, px, py, qx, qy) < 1e-9
+    }
+    let hit = false
+    this.grid.near((ax + bx) / 2, (ay + by) / 2, R, xs, ys, id => {
+      if (parent[id] >= 0 && meets(parent[id], id)) { hit = true; return true }
+      const bridged = this.bridges.get(id)
+      if (bridged) for (const j of bridged) if (meets(id, j)) { hit = true; return true }
+    })
+    return hit
   }
 
   // A vein end that hasn't met the other tree: a free tip, in Join.
@@ -583,7 +619,7 @@ export class Engine {
         this.grid.near(xs[v], ys[v], reach, xs, ys, (id, d2) => { if (SYS[id] === other && (d2 < near || (d2 === near && id < u))) { near = d2; u = id } })
         if (u < 0 || !this.joinable(v, u) || this.besideLink(v, u)) continue
         const d = Math.sqrt(near)
-        if (d < P.kill) { this.link(v, u); linkedNow++; continue }
+        if (d < P.kill) { if (!this.crossesVein(xs[v], ys[v], xs[u], ys[u], v, u)) { this.link(v, u); linkedNow++ } continue }
         if (!(w > 0) || this.linked.data[u] || !(d > 0)) continue
         if (pullN[u] === 0) touched.push(u)
         pullX[u] += (w * (xs[v] - xs[u])) / d
@@ -608,6 +644,14 @@ export class Engine {
         if (this.used[s] !== LIVE) continue
         const dx = this.ax[s] - px, dy = this.ay[s] - py
         if (dx * dx + dy * dy < covered) { this.used[s] = USED; usedNow.push(s) }
+      }
+    }
+    // The attractors pulling v that a vein hides from it, as an edge would: they lie in that vein's space.
+    const behind = (v: number, list: number) => {
+      if (!open) return
+      for (let k = list; k >= 0; k = pairNext[k]) {
+        const s = pairS[k]
+        if (this.used[s] === LIVE && this.crossesVein(xs[v], ys[v], this.ax[s], this.ay[s], v, -1)) { this.used[s] = USED; usedNow.push(s) }
       }
     }
     for (const v of touched) {
@@ -652,6 +696,13 @@ export class Engine {
         const px = xs[v] + hx * D, py = ys[v] + hy * D
         if (this.region && (!this.region.contains(px, py) || this.region.crosses(xs[v], ys[v], px, py))) { if (attempt === 0) refuse(list, px, py); break }
         if (clear > 0 && !this.region!.clearOf(xs[v], ys[v], px, py, clear)) { if (attempt === 0) refuse(list, px, py); break }
+        // A step turned away from another system's vein lands where the same turn landed the step before, so without
+        // Keep veins apart a vein point would grow a child there every step: it doesn't grow onto a child of its own.
+        if (attempt > 0 && !(crowd2 > 0)) {
+          let onChild = false
+          this.grid.near(px, py, 0.45 * D, xs, ys, id => { if (this.parents.data[id] === v) { onChild = true; return true } })
+          if (onChild) break
+        }
         if (crowd2 > 0) {
           // Only a vein of its own system crowds it: Join's trees must meet, and the gap keeps interwoven ones apart.
           let crowded = false
@@ -663,6 +714,19 @@ export class Engine {
           }
           if (crowded) { if (attempt === 0) refuse(list, px, py); break }
         }
+        // Keep veins apart: a step never crosses a vein, of its own system or another, nor one grown this step. With it
+        // off, growth is as in the older pages.
+        let crossing = crowd2 > 0 && this.crossesVein(xs[v], ys[v], px, py, v, -1)
+        if (crowd2 > 0 && !crossing) {
+          const lx = Math.min(xs[v], px), hx = Math.max(xs[v], px), ly = Math.min(ys[v], py), hy = Math.max(ys[v], py)
+          for (let i = 0; i < newX.length; i++) {
+            const q = newParent[i], qx = xs[q], qy = ys[q], nx = newX[i], ny = newY[i]
+            if (q === v || (qx < lx && nx < lx) || (qx > hx && nx > hx) || (qy < ly && ny < ly) || (qy > hy && ny > hy)) continue
+            if (segmentDistance(xs[v], ys[v], px, py, qx, qy, nx, ny) < 1e-9) { crossing = true; break }
+          }
+        }
+        // Past a vein is space that vein already fills, as are the attractors behind it.
+        if (crossing) { if (attempt === 0) refuse(list, px, py); behind(v, list); break }
         let blocked = -1, bx = 0, by = 0
         if (apart) {
           blocked = this.blocker(xs[v], ys[v], px, py, own, gap)
@@ -720,6 +784,8 @@ export class Engine {
     const P = this.params
     let arrived = this.clearArrivals(s, all)
     if (this.weaving) arrived = arrived.filter(v => this.blocker(this.xs.data[v], this.ys.data[v], this.ax[s], this.ay[s], this.sysOf.data[v], Math.max(0, P.gap ?? 0)) < 0)
+    // Nor may a join cross a vein.
+    arrived = arrived.filter(v => !this.crossesVein(this.xs.data[v], this.ys.data[v], this.ax[s], this.ay[s], v, -1))
     if (arrived.length < 2) return 0
     const first = arrived[0]
     const others = arrived.slice(1).filter(v => this.treeGap(v, first, P.minLoop) > P.minLoop)
@@ -775,13 +841,17 @@ export class Engine {
     let made = 0
     for (let v = 0; v < n; v++) {
       if (this.kids.data[v] !== 0 || joined[v] || this.parents.data[v] < 0) continue
-      let u = -1, near = P.kill * P.kill
+      // The nearest point it may join, without crossing a vein: a nearer one past a vein is no neighbour.
+      const near: [number, number][] = []
       this.grid.near(X[v], Y[v], P.kill, X, Y, (id, d2) => {
-        if (id === v || (T > 1 && SYS[id] !== SYS[v]) || !(d2 < near || (d2 === near && id < u))) return
-        if (this.treeGap(v, id, P.minLoop) > P.minLoop) { near = d2; u = id }
+        if (id === v || (T > 1 && SYS[id] !== SYS[v]) || !(d2 < P.kill * P.kill)) return
+        if (this.treeGap(v, id, P.minLoop) > P.minLoop) near.push([d2, id])
       })
-      if (u < 0 || !this.joinable(v, u)) continue
-      if (this.weaving && this.blocker(X[v], Y[v], X[u], Y[u], SYS[v], Math.max(0, P.gap ?? 0)) >= 0) continue
+      near.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      const found = near.find(([, u]) => this.joinable(v, u) && !this.crossesVein(X[v], Y[v], X[u], Y[u], v, u)
+        && !(this.weaving && this.blocker(X[v], Y[v], X[u], Y[u], SYS[v], Math.max(0, P.gap ?? 0)) >= 0))
+      if (!found) continue
+      const u = found[1]
       this.join(v, u)
       joined[v] = 1; joined[u] = 1
       made++
@@ -801,7 +871,7 @@ export class Engine {
       const other = 1 - SYS[v]
       let u = -1, near = reach * reach
       this.grid.near(xs[v], ys[v], reach, xs, ys, (id, d2) => { if (SYS[id] === other && (d2 < near || (d2 === near && id < u))) { near = d2; u = id } })
-      if (u < 0 || !this.joinable(v, u) || this.besideLink(v, u)) continue
+      if (u < 0 || !this.joinable(v, u) || this.besideLink(v, u) || this.crossesVein(xs[v], ys[v], xs[u], ys[u], v, u)) continue
       this.link(v, u)
       made++
     }
