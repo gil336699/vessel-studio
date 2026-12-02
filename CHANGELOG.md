@@ -1,5 +1,14 @@
 # Vessel Studio Changelog
 
+## 1.8.0 2026-12-02
+
+Pull bends veins without zig-zagging them.
+
+- **Pull never turns a vein back from its attractors.** It still bends veins toward its direction, but the part of it that points away from the attractors a vein grows to is left out. Before, a vein growing against the pull had almost nothing left driving it forward, so Wiggle and its other attractors swung it from side to side. Arterial with Pull up 75 % turned 29.7° on average from one segment to the next below its root; now 11.8° (1.8° with no pull), with 22 % fewer vein points. Two interwoven at 75 %: 25.8°, now 9.9°.
+- **Full pull still fills the shape.** At Pull 100 %, Arterial grew no veins below its root and left 55 % of its attractors; now it fills the ellipse and leaves 0.1 %. Capillary at Pull 100 % grows in 2.4 s, from 20.8 s.
+- Designs without Pull grow exactly as in 1.7.0: of the sweep's 693 designs, only the 81 with Pull on changed. The Tree preset, which pulls up at 35 %, now reaches its last few attractors (4,183 vein points, from 4,186).
+- The presets picture and the catalogue are redrawn.
+
 ## 1.7.0 2026-12-02
 
 Veins never cross. A sweep of 693 designs, every preset and setting, found crossings in 417 of them; now none, unless Keep veins apart is off.

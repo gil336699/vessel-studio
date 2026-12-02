@@ -21,7 +21,7 @@ It rebuilds Gil's older space colonization pages (Vessel Lab, Basic, BioVessel P
 
 ![A catalogue of 32 designs from a sweep of 693, in four rows. Eight presets. Any shape: an ellipse, a rectangle, a ring and a tree, open, with loops, inlet to outlet and two interwoven. How veins grow: Keep heading 0 % and 95 %, Wiggle 150 %, Pull up 50 %, a kill distance five segments long, 16,000 attractors, Leaf growth off, and a tree with loops. Widths and systems: Murray exponents 1.5, 2 and 4, Max width three times, three interwoven systems, a 3 mm gap, an 8 mm edge clearance, and Join's dead ends kept.](docs/catalogue.jpg)
 
-The catalogue is also a [PDF](https://github.com/gil336699/vessel-studio/releases/download/v1.7.0/vessel-studio-catalogue.pdf).
+The catalogue is also a [PDF](https://github.com/gil336699/vessel-studio/releases/download/v1.8.0/vessel-studio-catalogue.pdf).
 
 ## Run
 
@@ -178,7 +178,7 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 | Keep veins apart | Refuses a new point within 0.45 segments of another vein. A refused open vein's step uses up the attractors it would have reached; with Loops, they wait for the other veins. Off grows as the older pages did. |
 | Keep heading | Blends a growing vein's step with its last heading, 0–95 %. Side branches always start toward their own attractors. |
 | Wiggle | A seeded wobble on each step, 0–1.5. |
-| Pull | A steady pull, 0–1, up, down, left, right or out from the root (Runions 2007, Eq. 3). |
+| Pull | A steady pull, 0–1, up, down, left, right or out from the root (Runions 2007, Eq. 3). It bends veins toward its direction but never turns one back from its attractors, so veins growing against it stay smooth and still fill the shape. |
 | Speed | Steps per screen update, 1–40. |
 | Width | Murray's law (parent^n = sum of children^n, from the tip width at every end) or Even. |
 | Tip width, Max width, Murray exponent | Finest vein, a cap on the widest, in real units, and n from 1.5 to 4. Murray is 3, retinal arteries about 2.6, Runions' leaves 2. How wide veins get depends on how many ends they feed: Measurements shows the widest. |
@@ -208,7 +208,7 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 Each step does three things.
 
 1. **Pair.** Every live attractor finds its nearest vein point. If that's closer than the kill distance, the attractor is used up. Otherwise it pulls, if the point is within the attraction distance and can see it past the shape's edges. With Loops on, it pulls every point of its relative neighbourhood instead: v counts unless some u is nearer both the attractor and v.
-2. **Grow.** Every pulled point grows one new point a segment length away. Its direction is the average of the unit vectors to its attractors, blended with Keep heading and Wiggle, plus Pull. A step that would leave the shape, cross an edge, come nearer an edge than the edge clearance, land on another vein, or cross one is refused. Loop joins and the joins between Join's trees never cross a vein either, and an attractor that a vein hides from a step is used up, as one past an edge is. The clearance is measured from the whole segment, not just its end, so a vein can't cut close past a corner.
+2. **Grow.** Every pulled point grows one new point a segment length away. Its direction is the average of the unit vectors to its attractors, blended with Keep heading and Wiggle, plus Pull, less any part of the pull that points back from the attractors. A step that would leave the shape, cross an edge, come nearer an edge than the edge clearance, land on another vein, or cross one is refused. Loop joins and the joins between Join's trees never cross a vein either, and an attractor that a vein hides from a step is used up, as one past an edge is. The clearance is measured from the whole segment, not just its end, so a vein can't cut close past a corner.
 3. **Add.** The step's new points go in together, so the result never depends on visiting order.
 
 These rules make it fast and repeatable:

@@ -670,7 +670,18 @@ export class Engine {
         vx += (this.rng.next() - 0.5) * P.wiggle
         vy += (this.rng.next() - 0.5) * P.wiggle
       }
-      if (P.pull > 0) { const [gx, gy] = this.pullOf(v); vx += gx * P.pull; vy += gy * P.pull }
+      if (P.pull > 0) {
+        // Pull bends a vein toward its direction, but never turns it back from the attractors it grows to: the part of
+        // the pull against them is left out. Otherwise a vein growing against the pull has almost nothing left driving
+        // it forward, and the wiggle and its other attractors swing it from side to side.
+        let [gx, gy] = this.pullOf(v)
+        const tl = Math.hypot(tx, ty)
+        if (tl > 0) {
+          const back = (gx * tx + gy * ty) / tl
+          if (back < 0) { gx -= (back * tx) / tl; gy -= (back * ty) / tl }
+        }
+        vx += gx * P.pull; vy += gy * P.pull
+      }
       const own = SYS[v]
       if (repel > 0) {
         // Steer away from other systems' veins nearby. The push points away from them and is as strong as Repel
