@@ -1,5 +1,15 @@
 # Vessel Studio Changelog
 
+## 1.9.0 2026-12-02
+
+Two interwoven fans out from its roots instead of growing a star.
+
+- **Leaf growth works with interwoven systems.** Attractors appear as a front spreading from each system's own roots, reaching the farthest over the steps set, so each tree fans out and branches on the way. Before, every root round the edge sent one straight trunk to the middle of the shape, and the twelve trunks met in a rigid star: from each root the main trunk ran straight for 75 mm on average, now 10 mm.
+- **The Two interwoven preset** turns Leaf growth on, over 100 steps, with Keep heading 65 % so the winding veins stay smooth: its main veins turn 7° on average from one segment to the next, and every attractor is reached. It grows in 0.6 s on A4, from 0.4 s.
+- **Edge and Row roots keep Leaf growth on** with interwoven systems, as the front grows from every root at once. With one system they still turn it off.
+- Other designs grow exactly as in 1.8.0: of the sweep's 693 designs, only the 124 Two interwoven ones changed, none crosses, and every gap between systems holds. A saved Two interwoven project with Leaf growth off grows as before.
+- The presets picture and the catalogue are redrawn.
+
 ## 1.8.0 2026-12-02
 
 Pull bends veins without zig-zagging them.

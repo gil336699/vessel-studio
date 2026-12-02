@@ -19,7 +19,7 @@ import { EXTENSION, parseProject, ProjectError, projectJson } from './lib/projec
 import { saveFile } from './lib/saveFile'
 import { keepSession, type Kept } from './lib/session'
 import { forExport, sceneContents, sceneOf } from './lib/scene'
-import { applyPreset, DEFAULTS, joining, PRESETS, SYSTEM_NAMES, type PresetName, type Settings } from './lib/settings'
+import { applyPreset, DEFAULTS, interweaving, joining, PRESETS, SYSTEM_NAMES, type PresetName, type Settings } from './lib/settings'
 import { designSvg } from './lib/svgExport'
 import { atIllustratorSize, shapeFromDrawing } from './lib/importShape'
 import { readSvgDrawing, SvgShapeError } from './lib/svgImport'
@@ -355,8 +355,9 @@ export function App() {
     const roots = startRoots(cur.settings, regionOf(cur.settings, cur.imported), placement)
     if (!roots.length) { setStatus({ text: 'No room for roots there in this shape.', warning: true }); return }
     // Leaf growth grows each part out from its first root, so the rest of a row or a ring of roots would wait on it:
-    // it goes off, in the same step as the roots, so one Undo brings both back.
-    const many = (placement === 'row' || placement === 'edge') && cur.settings.leafGrowth
+    // it goes off, in the same step as the roots, so one Undo brings both back. Interwoven systems grow it as a front
+    // from every root of their own, so it stays.
+    const many = (placement === 'row' || placement === 'edge') && cur.settings.leafGrowth && !interweaving(cur.settings)
     if (many) {
       void change({ leafGrowth: false }, null, { roots, rootsBy: placement, quiet: true })
       setStatus({ text: 'Leaf growth is now off, so every root grows at once instead of waiting for the shape to grow out from the first. Turn it on again on the Grow tab.' })

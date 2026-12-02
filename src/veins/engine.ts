@@ -414,6 +414,7 @@ export class Engine {
     const T = this.params.leafSteps
     this.appear.fill(0)
     if (!(T > 0) || !this.region || this.xs.length === 0) { this.centre = null; this.byPart = false; return }
+    if (this.weaving) { this.setFront(T); return }
     const c: Vec = [this.xs.data[0], this.ys.data[0]]
     this.centre = c
     const parts = this.region.parts()
@@ -444,6 +445,27 @@ export class Engine {
       if (!centre || !test) continue
       this.appear[i] = appear(i, centre, (x, y) => test(x, y) && this.region!.contains(x, y))
     }
+  }
+
+  // Leaf growth with interwoven systems: each attractor appears when a front spreading from its own system's roots
+  // reaches it, the farthest after `steps` steps. Each tree then fans out from its roots and branches on the way, as
+  // the attractors near it appear first, rather than every root sending one straight trunk to the middle of the shape,
+  // where the trunks meet in a star. Any root added later counts too (byPart makes addRoot work this out again).
+  private setFront(steps: number) {
+    const X = this.xs.data, Y = this.ys.data, parent = this.parents.data, SYS = this.sysOf.data
+    const roots: number[] = []
+    for (let v = 0; v < this.xs.length; v++) if (parent[v] < 0) roots.push(v)
+    const d = new Float64Array(this.ax.length)
+    let far = 0
+    for (let s = 0; s < this.ax.length; s++) {
+      let near = Infinity
+      for (const r of roots) if (SYS[r] === this.asys[s]) near = Math.min(near, Math.hypot(this.ax[s] - X[r], this.ay[s] - Y[r]))
+      d[s] = near
+      if (Number.isFinite(near) && near > far) far = near
+    }
+    for (let s = 0; s < this.ax.length; s++) this.appear[s] = Number.isFinite(d[s]) && far > 0 ? Math.ceil((d[s] / far) * steps) : 0
+    this.centre = [X[roots[0]], Y[roots[0]]]
+    this.byPart = true
   }
 
   // Bring each attractor's nearest vein point, in each tree it feeds, up to date with the points from index `from` on.

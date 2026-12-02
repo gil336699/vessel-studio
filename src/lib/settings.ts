@@ -135,7 +135,7 @@ export const PRESETS: { id: PresetName; label: string; tip: string; values: Pres
   { id: 'join', label: 'Inlet to outlet', tip: 'An inlet tree and an outlet tree grow from opposite ends and join where they meet, so flow can pass from one to the other, as through a microfluidic chip.', roots: 'ends',
     values: { systems: 2, coupling: 'join', shape: 'ellipse', loops: false, leafGrowth: false, count: 2000, placement: 'even', inertia: 0.3, wiggle: 0.08, pull: 0, attraction: 0, tipPull: 0.6, trim: true, widthRule: 'murray', exponent: 3, veinColor: '#c0392b', veinColorB: '#6b55b8', linkColor: '#d4a017' } },
   { id: 'interweave', label: 'Two interwoven', tip: 'Two separate systems that fill the same shape and never touch, like arteries and veins side by side; each exports on its own layer.', roots: 'edge',
-    values: { systems: 2, coupling: 'interweave', shape: 'ellipse', loops: false, leafGrowth: false, count: 3000, placement: 'even', inertia: 0.3, wiggle: 0.08, pull: 0, attraction: 0, repel: 0.3, widthRule: 'murray', exponent: 2.5, veinColor: '#c0392b', veinColorB: '#6b55b8' } },
+    values: { systems: 2, coupling: 'interweave', shape: 'ellipse', loops: false, leafGrowth: true, leafSteps: 100, count: 3000, placement: 'even', inertia: 0.65, wiggle: 0.08, pull: 0, attraction: 0, repel: 0.3, widthRule: 'murray', exponent: 2.5, veinColor: '#c0392b', veinColorB: '#6b55b8' } },
 ]
 
 // A preset's settings for this sheet: its lengths follow the sheet's size, and an imported shape is kept.

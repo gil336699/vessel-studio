@@ -99,10 +99,14 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
         tip="Leave out vein ends of one or two segments, left where a vein set out toward an attractor another vein reached first; longer free ends stay, as in real leaves. The view tidies once growth pauses."
         onChange={tidy => change({ tidy }, 'tidy')} />}
       <SwitchField label="Leaf growth" checked={s.leafGrowth}
-        tip="The shape grows out from the first root, so main veins form first and finer ones fill in after."
+        tip={weave
+          ? 'Attractors appear as a front spreading from each system’s own roots, so each tree fans out and branches on the way, rather than every root sending one straight trunk to the middle.'
+          : 'The shape grows out from the first root, so main veins form first and finer ones fill in after.'}
         onChange={leafGrowth => change({ leafGrowth }, 'leafGrowth')} />
       {s.leafGrowth && <SliderField label="Grows over" value={s.leafSteps} min={LIMITS.leafSteps[0]} max={2000} step={10} format={v => `${Math.round(v)} steps`}
-        tip="How many steps the outline takes to reach full size: slower growth gives smoother main veins that follow the edge." onChange={leafSteps => change({ leafSteps }, 'leafSteps')} />}
+        tip={weave
+          ? 'How many steps the front takes to reach the attractors farthest from their roots: slower gives more winding veins.'
+          : 'How many steps the outline takes to reach full size: slower growth gives smoother main veins that follow the edge.'} onChange={leafSteps => change({ leafSteps }, 'leafSteps')} />}
       <SwitchField label="Keep veins apart" checked={s.apart}
         tip={s.systems > 1 ? 'Refuses a new point that would land on another vein of its own system, so points never pile up; the systems keep apart regardless.'
           : 'Refuses a new point that would land on another vein, so points never pile up.'}
