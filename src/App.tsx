@@ -27,6 +27,7 @@ import { formatLength, pixelSize, toUnits, trimZeros, UNIT_LABEL } from './lib/u
 import { useVeins, type Status } from './useVeins'
 import { version } from '../package.json'
 import { touchFirst } from './lib/touch'
+import { useBack } from './useBack'
 import { useMedia } from './useMedia'
 
 type TabId = 'grow' | 'shape' | 'style' | 'file'
@@ -112,8 +113,9 @@ export function App() {
   const [zoom, setZoom] = useState(1)
   const [showHelp, setShowHelp] = useState(false)
   const [showQuickStart, setShowQuickStart] = useState(() => storage.get(QUICK_START_KEY) !== '1')
-  // On a phone the quick start goes below the sheet, so the sheet it talks about stays in view.
-  const phone = useMedia('(max-width: 599px)')
+  // On a phone, upright or on its side, the quick start goes below the sheet, so it covers no buttons and the sheet it
+  // talks about stays in view.
+  const phone = useMedia('(max-width: 599px), (max-width: 899px) and (max-height: 500px)')
   const [pending, setPending] = useState<Pending | null>(null)
   const [openError, setOpenError] = useState('')
   const [sessionKept, setSessionKept] = useState<Kept>('kept')
@@ -124,6 +126,9 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const svgInput = useRef<HTMLInputElement>(null)
   const pictureInput = useRef<HTMLInputElement>(null)
+
+  // Back closes an open dialog rather than leaving the page.
+  useBack(showHelp || pending !== null, () => { setShowHelp(false); setPending(null) })
 
   // Routine messages fade back to the counts; warnings stay until something else happens.
   useEffect(() => {

@@ -215,12 +215,13 @@ describe('network', () => {
 
   it('reads the widest vein drawn, not the width of a root that forks at once, which no vein is drawn at', () => {
     const w = { rule: 'murray' as const, tip: 0.2, max: 5, exponent: 2 }
+    const widest = (parent: number[], n: number) => widestVein(parent, n, veinWidths(parent, n, w))
     // A root that forks at once: 0 → 1 and 0 → 2. The root feeds two ends; each vein drawn from it feeds one.
-    expect(widestVein([-1, 0, 0], 3, w)).toBeCloseTo(0.2, 12)
+    expect(widest([-1, 0, 0], 3)).toBeCloseTo(0.2, 12)
     // One vein from the root that forks later is drawn at the width of both ends it feeds.
-    expect(widestVein(parent, 6, w)).toBeCloseTo(0.2 * Math.SQRT2, 12)
+    expect(widest(parent, 6)).toBeCloseTo(0.2 * Math.SQRT2, 12)
     // Roots alone draw no vein.
-    expect(widestVein([-1, -1], 2, w)).toBe(0)
+    expect(widest([-1, -1], 2)).toBe(0)
   })
 
   it('splits the tree into one path per vein between forks', () => {

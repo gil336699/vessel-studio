@@ -22,7 +22,7 @@ export const StylePanel = memo(function StylePanel({ s, change }: { s: Settings;
         <RangeField label="Max width" value={s.maxWidth} min={Math.max(0.01, s.tipWidth)} max={Math.max(2, span / 10)} step={0.01} digits={digits} scale={k} suffix={unit}
           tip="A cap on how wide a vein gets; how wide they grow depends on the ends they feed and the exponent." onChange={maxWidth => change({ maxWidth }, 'maxWidth')} />
         <SliderField label="Murray exponent" value={s.exponent} min={LIMITS.exponent[0]} max={LIMITS.exponent[1]} step={0.05} format={v => v.toFixed(2)}
-          tip="How fast veins thicken toward the roots: lower thickens faster; 3 suits blood vessels, 2 suits leaves."
+          tip="How fast veins thicken toward the roots: lower thickens faster; 3 is Murray’s law, and 2 gives leaves bolder main veins."
           onChange={exponent => change({ exponent }, 'exponent')} />
       </>}
     </Section>

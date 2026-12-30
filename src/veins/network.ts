@@ -32,13 +32,12 @@ export function veinWidths(parent: ArrayLike<number>, n: number, w: WidthSetting
   return out
 }
 
-// The widest vein drawn. Each vein from a point is drawn as wide as the point it grows to, so a root that forks at
-// once is never drawn at its own width, which feeds both forks: only points with a parent count.
-export function widestVein(parent: ArrayLike<number>, n: number, w: WidthSettings): number {
-  if (n < 2) return 0
-  const widths = veinWidths(parent, n, w)
+// The widest vein drawn, from each point's width. Each vein from a point is drawn as wide as the point it grows to, so
+// a root that forks at once is never drawn at its own width, which feeds both forks: only points with a parent count,
+// and only those `keep` doesn't leave out.
+export function widestVein(parent: ArrayLike<number>, n: number, widths: ArrayLike<number>, keep?: Uint8Array | null): number {
   let widest = 0
-  for (let v = 0; v < n; v++) if (parent[v] >= 0 && widths[v] > widest) widest = widths[v]
+  for (let v = 0; v < n; v++) if (parent[v] >= 0 && (!keep || keep[v]) && widths[v] > widest) widest = widths[v]
   return widest
 }
 
@@ -232,18 +231,27 @@ export function separateWidths(x: ArrayLike<number>, y: ArrayLike<number>, paren
 
 export type NetworkStats = { points: number; ends: number; forks: number; loops: number; roots: number; length: number }
 
-export function networkStats(x: ArrayLike<number>, y: ArrayLike<number>, parent: ArrayLike<number>, joins: ArrayLike<number>, n: number): NetworkStats {
+// `links`: Join's joins between the trees, whose ends aren't free. `keep` leaves out of the length the points it marks 0,
+// so the length is that of the veins drawn and exported.
+export function networkStats(x: ArrayLike<number>, y: ArrayLike<number>, parent: ArrayLike<number>, joins: ArrayLike<number>, n: number,
+  opts: { links?: ArrayLike<number> | null; keep?: Uint8Array | null } = {}): NetworkStats {
+  const { links, keep } = opts
   const kids = new Int32Array(n)
   let roots = 0, length = 0
   for (let v = 0; v < n; v++) {
     const p = parent[v]
     if (p < 0) { roots++; continue }
     kids[p]++
-    length += Math.hypot(x[v] - x[p], y[v] - y[p])
+    if (!keep || keep[v]) length += Math.hypot(x[v] - x[p], y[v] - y[p])
   }
   const joined = new Uint8Array(n)
   for (let i = 0; i + 1 < joins.length; i += 2) {
     const a = joins[i], b = joins[i + 1]
+    joined[a] = 1; joined[b] = 1
+    length += Math.hypot(x[a] - x[b], y[a] - y[b])
+  }
+  if (links) for (let i = 0; i + 1 < links.length; i += 2) {
+    const a = links[i], b = links[i + 1]
     joined[a] = 1; joined[b] = 1
     length += Math.hypot(x[a] - x[b], y[a] - y[b])
   }

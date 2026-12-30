@@ -2,7 +2,7 @@
 // forks is one polyline through its points, or through its smooth curve when Smooth curves is on (Fusion and most
 // CAM read polylines more reliably than splines). The shape, attractors and roots go on their own layers when the
 // view shows them; with two or three systems, each system's veins and Join's joins between its trees do too. DXF has
-// no line widths in R12, so the veins are centre lines; the SVG carries their widths. DXF's y axis points up, so y is
+// line widths are left out: the veins are centre lines; the SVG carries their widths. DXF's y axis points up, so y is
 // flipped.
 import { flattenChain, flattenCurves, type Chain } from '../veins/network'
 import { num } from './format'

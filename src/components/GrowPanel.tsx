@@ -10,13 +10,13 @@ import type { Change } from './ShapePanel'
 const placements = (picture: boolean): Option<Placement>[] => [
   { value: 'even', label: 'Even', tip: 'Spread evenly, without a grid; gives the smoothest veins.' },
   { value: 'random', label: 'Random', tip: 'Scattered at random, with clumps and gaps, so veins wander more.' },
-  { value: 'grid', label: 'Grid', tip: 'A slightly jittered grid, whose rows can show.' },
+  { value: 'grid', label: 'Grid', tip: 'A loose grid: one point at random in each of its squares.' },
   { value: 'edge', label: 'Edge', tip: 'Crowded near the outline, so fine twigs fill the edge, as in a tree’s crown.' },
   { value: 'picture', label: 'Picture', tip: 'More attractors where a picture is darker, so veins follow its dark areas.', unavailable: !picture && 'Choose a picture first, with the button below.' },
 ]
 const PULLS: Option<PullMode>[] = [
   { value: 'up', label: 'Up', tip: 'Pull veins upward, as light draws a tree.' },
-  { value: 'down', label: 'Down', tip: 'Pull veins downward, as gravity draws roots or lightning.' },
+  { value: 'down', label: 'Down', tip: 'Pull veins downward, as gravity draws roots.' },
   { value: 'left', label: 'Left', tip: 'Pull veins to the left.' },
   { value: 'right', label: 'Right', tip: 'Pull veins to the right, as a river flows.' },
   { value: 'out', label: 'Out', tip: 'Pull each vein away from its root, so veins spread outward.' },
@@ -106,7 +106,7 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
       {s.leafGrowth && <SliderField label="Grows over" value={s.leafSteps} min={LIMITS.leafSteps[0]} max={2000} step={10} format={v => `${Math.round(v)} steps`}
         tip={weave
           ? 'How many steps the front takes to reach the attractors farthest from their roots: slower gives more winding veins.'
-          : 'How many steps the outline takes to reach full size: slower growth gives smoother main veins that follow the edge.'} onChange={leafSteps => change({ leafSteps }, 'leafSteps')} />}
+          : 'How many steps the outline takes to reach full size: faster growth keeps the main veins straight, and slower makes them zigzag.'} onChange={leafSteps => change({ leafSteps }, 'leafSteps')} />}
       <SwitchField label="Keep veins apart" checked={s.apart}
         tip={s.systems > 1 ? 'Refuses a new point that would land on another vein of its own system, so points never pile up; the systems keep apart regardless.'
           : 'Refuses a new point that would land on another vein, so points never pile up.'}

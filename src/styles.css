@@ -397,24 +397,33 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: v
 @media (max-width: 599px) {
   .studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto; grid-template-areas: "brand" "center" "guide" "sidebar" "inspector"; }
   .studio > .quick-start { grid-area: guide; position: relative; z-index: 1; width: 100%; }
-  .center { min-height: 62dvh; }
+  /* Tall enough that the sheet isn't squeezed small between its bars, however little of the page the browser shows. */
+  .center { min-height: max(62dvh, 520px); }
   .view-caption { display: none; }
   /* Pinch zooms on phones, so the bar keeps only the fit button. */
   .zoom-step, .floating-bar .bar-divider { display: none; }
   .timeline { flex-wrap: wrap; }
+  /* Touch screens show no tooltips, so a long message isn't cut short here. */
+  .timeline-status { -webkit-line-clamp: 6; line-clamp: 6; }
   .timeline-status { order: 5; flex-basis: 100%; padding: 2px 4px 0; }
   .help-card dl div { grid-template-columns: 112px 1fr; }
 }
 
-/* Larger targets for touch. */
+/* A phone on its side: the quick start goes below the sheet too, as there's no room beside it. */
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 500px) {
+  .studio { grid-template-rows: auto auto auto auto; grid-template-areas: "brand brand" "center center" "guide guide" "sidebar inspector"; }
+  .studio > .quick-start { grid-area: guide; position: relative; z-index: 1; width: 100%; }
+}
+
+/* Larger targets for touch: 44 px, as Apple asks. */
 @media (pointer: coarse) {
-  button, .transport button { min-height: 40px; }
-  .floating-bar button, .tab-list [role='tab'], .button-row[role='group'] button { min-height: 36px; }
-  .floating-bar .icon-button, .pair .swap, .icon-button, .floating-bar button, .transport button:has(.compact-label), .floating-bar button:has(.compact-label) { min-width: 40px; min-height: 40px; }
+  button, .transport button, .quick-start button { min-height: 44px; }
+  .floating-bar button, .tab-list [role='tab'], .button-row[role='group'] button { min-height: 44px; }
+  .floating-bar .icon-button, .pair .swap, .icon-button, .floating-bar button, .transport button:has(.compact-label), .floating-bar button:has(.compact-label) { min-width: 44px; min-height: 44px; }
   details > summary { min-height: 44px; }
   .switch-row, .color-row { min-height: 44px; }
   input[type='range'] { height: 44px; }
-  select, .number-input { min-height: 36px; }
+  select, .number-input { min-height: 44px; }
 }
 
 /* Windows High Contrast and other forced colours: switches, sliders and the chosen option stay visible. */

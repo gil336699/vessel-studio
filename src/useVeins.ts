@@ -3,7 +3,7 @@
 // each frame adds to, for drawing, and copies it into the design when growth stops.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Root } from './veins/engine'
-import { changeRestarts, type Design, engineState, type Growth, growthKeys, hasGrown, type Imported, planChange, rootAt, type RootPlacement, shapeRings, startGrowth } from './lib/design'
+import { changeRestarts, type Design, engineState, type Growth, growthKeys, hasGrown, type Imported, planChange, rootAt, type RootPlacement, shapeRings, startGrowth, undone } from './lib/design'
 import { emptyHistory, record, redo as redoStep, undo as undoStep, type History } from './lib/history'
 import { growthParams, LIMITS, type Settings } from './lib/settings'
 import type { PictureData } from './lib/picture'
@@ -231,7 +231,8 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
         if (capped.length) statusRef.current({ text: capped.join(' ') })
         return cur
       }
-      remember(cur, key)
+      const grows = growthKeys(next.settings).some(k => next.settings[k] !== cur.settings[k])
+      remember(restarts || grows ? cur : { ...cur, looksOnly: true }, key)
       setUnsaved(true)
       if (restarts) {
         commit(next)
@@ -255,7 +256,7 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
       committed.current = { ...next, growth: cur.growth }
       setDesign(committed.current)
       if (capped.length) statusRef.current({ text: capped.join(' ') })
-      if (growthKeys(next.settings).some(k => next.settings[k] !== cur.settings[k])) {
+      if (grows) {
         client.current?.params(growthParams(next.settings))
         // New growth settings may let finished growth carry on, as the engine allows: from where the veins are,
         // not from the roots.
@@ -321,12 +322,13 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
 
   const undo = useCallback(async () => {
     await halt()
-    const result = undoStep(history.current, current())
+    const now = current(), result = undoStep(history.current, now)
     if (!result) return
     history.current = result.history
     syncHistory()
-    commit(result.state)
-    load(result.state)
+    const state = undone(result.state, now)
+    commit(state)
+    load(state)
     setUnsaved(true)
   }, [halt, current, commit, load])
 

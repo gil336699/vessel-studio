@@ -30,10 +30,10 @@ export const FilePanel = memo(function FilePanel({ s, change, contents, unsaved,
 
     <Section title="For Illustrator, plotters and lasers">
       <div className="button-row">
-        <Button tip={`Veins at real size in ${fileUnits}, one path per vein with its own width, each part in its own group.`} unavailable={busy || nothing} onClick={() => onExport('svg')}>SVG</Button>
+        <Button tip={`Veins ${s.units === 'px' ? 'in pixels, for screens (choose mm, in or pt on the Shape tab for real size)' : `at real size in ${fileUnits}`}, one path per vein with its own width, each part in its own group.`} unavailable={busy || nothing} onClick={() => onExport('svg')}>SVG</Button>
         <Button tip={`DXF in ${s.units === 'in' ? 'inches' : 'millimetres'}, veins as centre lines with each part on its own layer, for Fusion, CAD and CAM.`} unavailable={busy || nothing} onClick={() => onExport('dxf')}>DXF</Button>
       </div>
-      <p className="hint">{nothing || `Exports hold what the view shows: ${listWords(contents)}. SVG and DXF leave out the background, so laser software doesn’t engrave it. DXF has no line widths, so its veins are centre lines.${s.systems > 1 ? ' Each system is on its own layer, and so are the joins, to cut, plot or hide on its own.' : ''}${contents.some(c => c === 'the roots' || c === 'the attractors') ? ' Roots and attractors are markers, in the PNG too: hide them in the bar above the sheet before exporting a file to cut or print.' : ''}`}
+      <p className="hint">{nothing || `Exports hold what the view shows: ${listWords(contents)}. SVG and DXF leave out the background, so laser software doesn’t engrave it. The DXF leaves out line widths: its veins are centre lines.${s.systems > 1 ? ' Each system is on its own layer, and so are the joins, to cut, plot or hide on its own.' : ''}${contents.some(c => c === 'the roots' || c === 'the attractors') ? ' Roots and attractors are markers, in the PNG too: hide them in the bar above the sheet before exporting a file to cut or print.' : ''}`}
         {fromFile ? ' The page matches the imported SVG: open the SVG in Illustrator, copy it all, and use Edit › Paste in Place in your file to line it up with your artwork.' : ''}</p>
     </Section>
 
@@ -42,7 +42,7 @@ export const FilePanel = memo(function FilePanel({ s, change, contents, unsaved,
         <Button tip={`A ${pw.toLocaleString()} × ${ph.toLocaleString()} px image at ${s.dpi} pixels per inch.`} unavailable={busy || nothing || (pngBlocked ?? false)} onClick={() => onExport('png')}>PNG</Button>
       </div>
       <SwitchField label="Transparent background" checked={s.transparentPng} tip="Leave the sheet colour out of the PNG." onChange={transparentPng => change({ transparentPng }, 'transparentPng')} />
-      <p className="hint">{pngBlocked ?? `PNG: ${pw.toLocaleString()} × ${ph.toLocaleString()} px. Exports always show the whole sheet at real size, whatever the zoom.`}</p>
+      <p className="hint">{pngBlocked ?? `PNG: ${pw.toLocaleString()} × ${ph.toLocaleString()} px. Exports always show the whole sheet${s.units === 'px' ? '' : ' at real size'}, whatever the zoom.`}</p>
     </Section>
   </>
 })

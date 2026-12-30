@@ -46,7 +46,7 @@ GitHub Actions runs lint and the tests, then builds the app and publishes it to 
   - **File:** projects and exports.
 - **Top:** the Roots and Pan tools, and switches for what's shown: Veins, Attractors, Shape and Roots. Every export holds exactly what's shown. Zoom sits there too. With two or three systems, A, B and C buttons beside the tools pick which system the next root starts.
 - **Bottom:** the dock, with Grow or Pause, Step, Reset, the status, and Undo and Redo.
-- **Right:** measurements: vein points, forks, ends, loops, roots, attractors left, total length, steps and speed. With two or three systems, the vein points of each, and the joins and dead ends (Join) or the closest gap between systems (Interweave).
+- **Right:** measurements: vein points, forks, ends, loops, roots, attractors left, total length (of the veins drawn and exported), steps and speed. With two or three systems, the vein points of each, and the joins and dead ends (Join) or the closest gap between systems (Interweave).
 
 ## Help in the app
 
@@ -102,7 +102,7 @@ With the clearance at 0, every open run above grew exactly what 1.0.0 grew; the 
 
 ### With pen plotters, lasers, Fusion and 3D printers
 
-- **Pen plotters:** set Width to Even for one pen. The SVG's groups are Inkscape layers too, for AxiDraw. With two or three systems, each is a layer of its own, for a pen each.
+- **Pen plotters:** set Width to Even for one pen. The SVG's groups are Inkscape layers too, for AxiDraw. With two or three systems, each is a layer of its own, for a pen each. AxiDraw's Layers tab picks layers by the number their name starts with, so number the layer names first to plot one at a time.
 - **Lasers:** SVG and DXF leave the background out, because a filled rectangle would be engraved. Veins are stroked centre lines; set cut or engrave in the laser software. Cutting a leaf skeleton needs the veins' outlines, which come later.
 - **Fusion and CAM:** DXF R12, in mm or inches, with veins as polylines (smooth curves as close polylines) on layer `VEINS`, or with two or three systems on `VEINS_A`, `VEINS_B`, `VEINS_C` and `JOINS`. For a microfluidic chip, Inlet to outlet with Trim dead ends gives channels that all carry flow from the inlet to the outlet; set an edge clearance to keep them off the chip's edge.
 - **3D printing:** keep veins at least 0.8 mm wide for a 0.4 mm nozzle (two lines). Set it with Tip width on the Style tab.
@@ -174,7 +174,7 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 | Limit attraction distance | Off by default, as for Runions' leaves: every attractor pulls its nearest vein however far away. On, only veins within the distance feel it, and tips wander. |
 | Loops | Closed venation. An attractor pulls every vein point in its relative neighbourhood and waits until all of them arrive, then they join there with a real join, closing a loop. Veins less than 8 segments apart along the tree don't join, so no tiny bulbs. When growth stops, a vein end within the kill distance of another vein, more than 8 segments away along the tree, joins it, so loops a vein stopped just short of close. |
 | Leave out stubs | With Loops: vein ends of one or two segments are left out of the view and exports, once growth pauses. On by default. Longer free ends stay, as real leaves have freely ending veinlets in their loops. |
-| Leaf growth | The outline grows about the first root from 6 % to full size over the steps set; in a drawing of separate parts, each part grows about the first root in it. Attractors join in as it reaches them, so main veins form first (marginal growth, Runions 2005). Choosing Row or Edge roots turns it off, as the other roots would wait on the first. With interwoven systems it works differently: attractors appear as a front spreading from each system's own roots, reaching the farthest over the steps set, so each tree fans out from its roots and branches on the way; Edge roots keep it on. |
+| Leaf growth | The outline grows about the first root from 6 % to full size over the steps set; in a drawing of separate parts, each part grows about the first root in it. Attractors join in as it reaches them, so main veins form first (marginal growth, Runions 2005). Fewer steps keep the main veins straight; many more make them zigzag. Choosing Row or Edge roots turns it off, as the other roots would wait on the first. With interwoven systems it works differently: attractors appear as a front spreading from each system's own roots, reaching the farthest over the steps set, so each tree fans out from its roots and branches on the way; Edge roots keep it on. |
 | Keep veins apart | Refuses a new point within 0.45 segments of another vein. A refused open vein's step uses up the attractors it would have reached; with Loops, they wait for the other veins. Off grows as the older pages did. |
 | Keep heading | Blends a growing vein's step with its last heading, 0–95 %. Side branches always start toward their own attractors. |
 | Wiggle | A seeded wobble on each step, 0–1.5. |
@@ -201,6 +201,7 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 | ⌘Z, ⇧⌘Z | Undo, redo |
 | ⌘S, ⌘O | Save, open project |
 | Esc | Close a dialog, or go back to Roots |
+| The browser's Back | Close a dialog |
 | ? | Shortcuts and quick start |
 
 ## How it works

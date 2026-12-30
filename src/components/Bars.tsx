@@ -8,7 +8,6 @@ import { Button } from './Controls'
 import { Icon, type IconName } from './Icon'
 import type { Tool } from './Stage'
 import { touchFirst } from '../lib/touch'
-import { widthSettings } from '../lib/settings'
 import type { Mirror } from '../lib/scene'
 
 // The floating bars round the sheet: tools and what's shown on top, growth controls and status below, and the
@@ -95,10 +94,12 @@ export function Dock({ running, stopping, canGrow, onGrow, onPause, onStep, onRe
 // Memoised on the frame counter, so it measures the veins once per frame. running: the closest gap between interwoven
 // systems searches every vein, so it waits until growth pauses.
 export const Inspector = memo(function Inspector({ s, stats, net, attractors, roots, running }: { s: Settings; stats: Stats; net: Mirror; attractors: number; roots: number; running: boolean }) {
-  const n = networkStats(net.x, net.y, net.parent, net.joins, net.points)
+  // The veins as they're drawn and exported, once growth pauses: without trimmed dead ends or stubs, and narrowed.
+  const { widths, keep, closest } = veinLayout(s, net, !running)
+  const n = networkStats(net.x, net.y, net.parent, net.joins, net.points, { links: joining(s) ? net.links : null, keep })
   const L = (mm: number) => formatLength(mm, s.units, s.dpi, true)
   // Max width is a cap: how wide veins get depends on how many ends they feed, so show the widest.
-  const widest = widestVein(net.parent, net.points, widthSettings(s))
+  const widest = widestVein(net.parent, net.points, widths, keep)
   const several = s.systems > 1 && net.sys
   const perSystem = several ? SYSTEM_NAMES.slice(0, s.systems).map((name, t) => { let c = 0; for (let v = 0; v < net.points; v++) if (net.sys![v] === t) c++; return `${name} ${c.toLocaleString()}` }).join(' · ') : ''
   const links = joining(s) && net.links ? net.links.length / 2 : 0
@@ -109,7 +110,6 @@ export const Inspector = memo(function Inspector({ s, stats, net, attractors, ro
     for (let v = 0; v < net.points; v++) if (net.parent[v] >= 0) kids[net.parent[v]]++
     for (let v = 0; v < net.points; v++) if (kids[v] === 0 && net.parent[v] >= 0 && !linked.has(v)) deadEnds++
   }
-  const closest = interweaving(s) && !running && net.points > 1 ? veinLayout(s, net, true).closest : null
   const rows: [string, ReactNode, string][] = [
     ['Sheet', `${formatLength(s.width, s.units, s.dpi)} × ${formatLength(s.height, s.units, s.dpi)}`, 'Width × height of the sheet, which is also the size of every export.'],
     ['Vein points', n.points.toLocaleString(), 'Points the veins are made of, one segment length apart.'],
@@ -118,16 +118,16 @@ export const Inspector = memo(function Inspector({ s, stats, net, attractors, ro
       ['Joins', links.toLocaleString(), 'Places where the inlet tree and the outlet tree met and joined, so flow can pass from one to the other.'],
       ['Dead ends', deadEnds.toLocaleString(), 'Vein ends that never met the other tree; with Trim dead ends on, the view and exports leave them out.'],
     ] as [string, ReactNode, string][] : []),
-    ...(interweaving(s) ? [['Closest gap', running ? 'after growing' : closest !== null && Number.isFinite(closest) ? L(Math.max(0, closest)) : '—',
+    ...(interweaving(s) ? [['Closest gap', running ? 'after growing' : Number.isFinite(closest) ? L(Math.max(0, closest)) : '—',
       'The closest two systems’ veins come, edge to edge, after narrowing veins where they pass close.'] as [string, ReactNode, string]] : []),
     ['Forks', n.forks.toLocaleString(), 'Vein points where a vein splits in two or more.'],
-    ['Vein ends', n.ends.toLocaleString(), 'Veins that end freely, not in a loop.'],
+    ['Vein ends', n.ends.toLocaleString(), 'Veins that end freely, not in a loop or a join.'],
     ['Loops', n.loops.toLocaleString(), 'Places where veins from two sides met at an attractor and joined, closing a loop, with Loops on (Grow tab).'],
     ['Roots', roots.toLocaleString(), 'Where veins start, added with the Roots tool.'],
     // With leaf growth, the waiting count can go to the next line rather than be cut off in a narrow panel.
     ['Attractors left', stats.waiting ? <><span className="then">{stats.live.toLocaleString()} of {attractors.toLocaleString()}</span> <span className="then">· {stats.waiting.toLocaleString()} waiting</span></>
       : `${stats.live.toLocaleString()} of ${attractors.toLocaleString()}`, 'Attractors not yet reached by a vein; with leaf growth, some wait for the growing outline to reach them.'],
-    ['Total length', formatLong(n.length, s.units), 'Length of every vein, to estimate plotter or laser time.'],
+    ['Total length', formatLong(n.length, s.units), 'Length of every vein drawn and exported, to estimate plotter or laser time.'],
     ['Widest vein', widest ? L(widest) : '—', 'The widest vein, near the roots; Max width caps it, and a lower Murray exponent thickens veins faster.'],
     ['Segment', L(s.segment), 'Distance between neighbouring vein points.'],
     ['Steps', stats.step.toLocaleString(), 'Growth steps since the roots.'],

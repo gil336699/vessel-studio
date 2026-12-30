@@ -33,7 +33,14 @@ export type Design = {
   // How the attractors were placed, so a change to any of these places them again.
   placedFor: string
   growth: Growth
+  // On a design kept for Undo: only how it looks changed after it, not how it grows.
+  looksOnly?: boolean
 }
+
+// The design Undo goes back to from `now`. Undoing a change of looks alone, such as hiding the attractors while the
+// veins grow, keeps the veins grown since.
+export const undone = (kept: Design, now: Design): Design =>
+  kept.looksOnly ? { ...kept, looksOnly: undefined, growth: now.growth } : kept
 
 // A root at a point, starting system t. System A's roots are plain points, as roots were before systems.
 export const rootAt = (p: Vec, t = 0): Root => (t > 0 ? [p[0], p[1], t] : [p[0], p[1]])
