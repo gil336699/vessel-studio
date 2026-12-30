@@ -129,8 +129,8 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     history.current = record(history.current, before, key, Date.now(), points > 100_000 ? 8 : points > 30_000 ? 20 : 60)
     syncHistory()
   }, [])
-  const load = useCallback((d: Design) => {
-    client.current?.load({ gen: ++gen.current, rings: shapeRings(d.settings, d.imported), attractors: d.attractors, params: growthParams(d.settings), roots: d.roots, state: engineState(d.growth) })
+  const load = useCallback((d: Design, appear?: Int32Array) => {
+    client.current?.load({ gen: ++gen.current, rings: shapeRings(d.settings, d.imported), attractors: d.attractors, params: growthParams(d.settings), roots: d.roots, state: engineState(d.growth), appear })
   }, [])
 
   useEffect(() => {
@@ -299,6 +299,22 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     runId.current = client.current?.play(null, committed.current.settings.speed) ?? 0
   }, [remember, current])
 
+  // Goes on growing from other veins, such as those a bite left, as one step for Undo. False when it can't grow now.
+  // appear: the step each attractor counts from, so growth spreads from the wound.
+  const regrow = useCallback((growth: Growth, appear?: Int32Array): boolean => {
+    if (runningRef.current) return false
+    if (!client.current) { statusRef.current({ text: broken.current || 'Growth is starting up. Try again in a moment.', warning: true }); return false }
+    const cur = current(), next = { ...cur, growth }
+    remember(cur, null)
+    commit(next)
+    load(next, appear)
+    setUnsaved(true)
+    runningRef.current = true
+    setRunning(true)
+    runId.current = client.current.play(null, next.settings.speed)
+    return true
+  }, [remember, current, commit, load])
+
   const step = useCallback(() => {
     if (runningRef.current) return
     if (!client.current) { statusRef.current({ text: broken.current || 'Growth is starting up. Try again in a moment.', warning: true }); return }
@@ -381,7 +397,7 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
 
   return {
     design, stats, net, mirror, running, stopping, unsaved, canUndo, canRedo,
-    current, change, pictureChanged, play, step, pause, reset, undo, redo, addRoot, setRoots, replace, markSaved,
+    current, change, pictureChanged, play, regrow, step, pause, reset, undo, redo, addRoot, setRoots, replace, markSaved,
   }
 }
 

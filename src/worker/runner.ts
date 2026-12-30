@@ -6,7 +6,9 @@ import { Engine, type EngineState, type GrowthParams, type Root, type StopReason
 import type { Ring } from '../veins/geometry'
 import { Region } from '../veins/region'
 
-export type Load = { gen: number; rings: Ring[]; attractors: Float64Array; params: GrowthParams; roots: Root[]; state: EngineState | null }
+export type Load = { gen: number; rings: Ring[]; attractors: Float64Array; params: GrowthParams; roots: Root[]; state: EngineState | null
+  // The step each attractor counts from, when it isn't leaf growth's own: how a design grows back from a bite.
+  appear?: Int32Array }
 
 export type Frame = {
   gen: number
@@ -129,6 +131,7 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
         // Built before it's taken on, so a load that fails leaves the last engine and its frames as they were.
         const region = new Region(load.rings)
         const next = new Engine(region.empty ? null : region, load.attractors, load.params, load.state ? { state: load.state } : { roots: load.roots })
+        if (load.appear) next.appear.set(load.appear)
         gen = load.gen
         engine = next
         // The page already has this state; the first frame it needs is the next change. With leaf growth, it doesn't

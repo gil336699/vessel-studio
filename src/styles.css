@@ -328,6 +328,10 @@ details[open] > summary::after { transform: rotate(45deg); }
   padding: 5px 11px; border-radius: 999px; background: var(--glass); color: var(--label-2); font-size: 11.5px;
   -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
 }
+/* The experiment's words and its Done button show on phones too. */
+.view-caption[data-biting='true'] { flex-wrap: nowrap; align-items: center; }
+.view-caption .bite-done { min-height: 28px; padding: 0 14px; font-size: 12px; pointer-events: auto; background: var(--glass-dense); box-shadow: var(--selected-shadow); }
+.stage-canvas canvas:focus-visible { outline-offset: -3px; }
 
 /* Between the tool bars and the dock, so it never covers either. */
 .quick-start { width: min(272px, 100%); padding: 16px; border-radius: var(--r-panel); font-size: 12.5px; line-height: 1.45; pointer-events: auto; }
@@ -399,12 +403,12 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: v
   .studio > .quick-start { grid-area: guide; position: relative; z-index: 1; width: 100%; }
   /* Tall enough that the sheet isn't squeezed small between its bars, however little of the page the browser shows. */
   .center { min-height: max(62dvh, 520px); }
-  .view-caption { display: none; }
+  .view-caption:not([data-biting='true']) { display: none; }
   /* Pinch zooms on phones, so the bar keeps only the fit button. */
   .zoom-step, .floating-bar .bar-divider { display: none; }
   .timeline { flex-wrap: wrap; }
   /* Touch screens show no tooltips, so a long message isn't cut short here. */
-  .timeline-status { -webkit-line-clamp: 6; line-clamp: 6; }
+  .timeline-status { min-height: 2.8em; -webkit-line-clamp: 6; line-clamp: 6; }
   .timeline-status { order: 5; flex-basis: 100%; padding: 2px 4px 0; }
   .help-card dl div { grid-template-columns: 112px 1fr; }
 }
@@ -420,6 +424,7 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: v
   button, .transport button, .quick-start button { min-height: 44px; }
   .floating-bar button, .tab-list [role='tab'], .button-row[role='group'] button { min-height: 44px; }
   .floating-bar .icon-button, .pair .swap, .icon-button, .floating-bar button, .transport button:has(.compact-label), .floating-bar button:has(.compact-label) { min-width: 44px; min-height: 44px; }
+  .view-caption .bite-done { min-height: 44px; }
   details > summary { min-height: 44px; }
   .switch-row, .color-row { min-height: 44px; }
   input[type='range'] { height: 44px; }

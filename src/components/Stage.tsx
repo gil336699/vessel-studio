@@ -10,11 +10,18 @@ import type { Scene } from '../lib/scene'
 import type { Settings } from '../lib/settings'
 import { rootRadius } from '../lib/style'
 
-export type Tool = 'roots' | 'pan'
+// bite: the experiment on the Grow tab.
+export type Tool = 'roots' | 'pan' | 'bite'
+// A bite on the sheet: where the mouth is, in millimetres, and its radius.
+export type BiteMove = { phase: 'start' | 'move' | 'end'; x: number; y: number; r: number } | { phase: 'cancel' }
 export type StageControls = { fit: () => void; zoomBy: (factor: number) => void }
 
 type View = { zoom: number; panX: number; panY: number }
+// The mouth's radius on screen, for a mouse and for a finger.
+const MOUTH = 14, FINGER_MOUTH = 16
+
 type Drag =
+  | { kind: 'bite'; id: number }
   | { kind: 'pan'; startX: number; startY: number; panX: number; panY: number }
   // A press on empty sheet. It adds a root when released, unless it moved or a second finger made it a pinch.
   | { kind: 'tap'; clientX: number; clientY: number }
@@ -27,7 +34,7 @@ const FIT_PADDING = 20
 // The sheet preview. It fills the window behind the panels and fits the sheet into the free area between them
 // (the frame). With the Roots tool, click to add a root, drag one to move it, Alt-click one to remove it.
 // Space-drag or the Pan tool pans, wheel or pinch zooms, and a tap of Space grows or pauses.
-export function Stage({ scene, settings, roots, region, tool, frameRef, controlRef, onAddRoot, onMoveRoot, onRemoveRoot, onZoom, onNotice, onSpaceTap }: {
+export function Stage({ scene, settings, roots, region, tool, frameRef, controlRef, onAddRoot, onMoveRoot, onRemoveRoot, onZoom, onNotice, onSpaceTap, onBite, paint }: {
   scene: Scene
   settings: Settings
   roots: Root[]
@@ -42,6 +49,9 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   onZoom: (zoom: number) => void
   onNotice: (text: string) => void
   onSpaceTap: () => void
+  onBite: (move: BiteMove) => void
+  // Drawn over the design, in sheet millimetres: the veins a bite cut off.
+  paint: ((ctx: CanvasRenderingContext2D, scale: number, dpr: number) => void) | null
 }) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -50,29 +60,33 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   const [hover, setHover] = useState<number | null>(null)
   const [moving, setMoving] = useState<{ index: number; x: number; y: number } | null>(null)
   const [cursor, setCursor] = useState('crosshair')
+  // Where the mouth is, in sheet millimetres; the arrow keys move it too.
+  const [mouth, setMouth] = useState<{ x: number; y: number; px: number } | null>(null)
+  const keyBite = useRef(false)
   const drag = useRef<Drag | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const space = useRef({ down: false, panned: false })
-  const toolCursor = tool === 'pan' ? 'grab' : 'crosshair'
+  const toolCursor = tool === 'pan' ? 'grab' : tool === 'bite' ? 'none' : 'crosshair'
 
-  // Track the window and the free frame between panels.
-  useLayoutEffect(() => {
-    const measure = () => {
-      const outer = box.current?.getBoundingClientRect()
-      const inner = frameRef.current?.getBoundingClientRect()
-      if (!outer) return
-      const frame = inner && inner.width > 40 && inner.height > 40
-        ? { x: inner.left - outer.left, y: inner.top - outer.top, width: inner.width, height: inner.height }
-        : { x: 0, y: 0, width: outer.width, height: outer.height }
-      setSize({ width: outer.width, height: outer.height, frame })
-    }
-    measure()
+  // Track the window and the free frame between panels. The frame comes after this in the page, so it's only there to
+  // watch once the whole page is, in the second effect.
+  const measure = useCallback(() => {
+    const outer = box.current?.getBoundingClientRect()
+    const inner = frameRef.current?.getBoundingClientRect()
+    if (!outer) return
+    const frame = inner && inner.width > 40 && inner.height > 40
+      ? { x: inner.left - outer.left, y: inner.top - outer.top, width: inner.width, height: inner.height }
+      : { x: 0, y: 0, width: outer.width, height: outer.height }
+    setSize({ width: outer.width, height: outer.height, frame })
+  }, [frameRef])
+  useLayoutEffect(measure, [measure])
+  useEffect(() => {
     const observer = new ResizeObserver(measure)
     if (box.current) observer.observe(box.current)
     if (frameRef.current) observer.observe(frameRef.current)
     window.addEventListener('resize', measure)
     return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [frameRef])
+  }, [measure, frameRef])
 
   const fitScale = Math.max(1e-6, Math.min((size.frame.width - FIT_PADDING * 2) / settings.width, (size.frame.height - FIT_PADDING * 2) / settings.height))
   const centerX = size.frame.x + size.frame.width / 2, centerY = size.frame.y + size.frame.height / 2
@@ -112,9 +126,16 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       ctx.lineWidth = 2 * dpr
       ctx.stroke()
     }
+    if (paint) { ctx.save(); ctx.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; paint(ctx, scale * dpr, dpr); ctx.restore() }
+    if (tool === 'bite' && mouth) {
+      // White, then blue, so the mouth shows on any colour.
+      ctx.beginPath()
+      ctx.arc((ox + mouth.x * scale) * dpr, (oy + mouth.y * scale) * dpr, mouth.px * dpr, 0, Math.PI * 2)
+      for (const [w, c] of [[4, 'rgba(255, 255, 255, 0.9)'], [2, 'rgb(0, 113, 227)']] as const) { ctx.lineWidth = w * dpr; ctx.strokeStyle = c; ctx.stroke() }
+    }
     // Read-only view state for QA scripts in development builds.
     if (import.meta.env.DEV) (window as unknown as { __stage: unknown }).__stage = { scale, ox, oy, rect: box.current?.getBoundingClientRect() }
-  }, [scene, settings, scale, ox, oy, size, hover, moving, roots])
+  }, [scene, settings, scale, ox, oy, size, hover, moving, roots, paint, tool, mouth])
 
   const toWorld = useCallback((clientX: number, clientY: number) => {
     const r = box.current!.getBoundingClientRect()
@@ -203,10 +224,12 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* the pointer already ended */ }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (pointers.current.size === 2) {
-      // Two fingers: pinch to zoom and drag to pan. A root drag one finger started is dropped.
+      // Two fingers: pinch to zoom and drag to pan. A root drag or a bite one finger started is dropped.
+      const was = drag.current
       const [a, b] = [...pointers.current.values()]
       const [wx, wy] = toWorld((a.x + b.x) / 2, (a.y + b.y) / 2)
       drag.current = { kind: 'pinch', distance: Math.hypot(a.x - b.x, a.y - b.y), view, worldX: wx, worldY: wy }
+      if (was?.kind === 'bite') { setMouth(null); onBite({ phase: 'cancel' }) }
       setMoving(null)
       return
     }
@@ -220,6 +243,13 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     }
     if (event.button !== 0) return
     const [x, y] = toWorld(event.clientX, event.clientY)
+    if (tool === 'bite') {
+      const px = event.pointerType === 'touch' ? FINGER_MOUTH : MOUTH
+      drag.current = { kind: 'bite', id: event.pointerId }
+      setMouth({ x, y, px })
+      onBite({ phase: 'start', x, y, r: px / scale })
+      return
+    }
     const hit = rootUnder(x, y, event.pointerType === 'touch')
     if (hit >= 0 && event.altKey) { onRemoveRoot(hit); setHover(null); return }
     if (hit >= 0) {
@@ -279,6 +309,12 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       setMoving({ index: d.index, x: p[0], y: p[1] })
       return
     }
+    if (tool === 'bite' && !space.current.down) {
+      const px = event.pointerType === 'touch' ? FINGER_MOUTH : MOUTH
+      setMouth({ x, y, px })
+      if (d?.kind === 'bite') onBite({ phase: 'move', x, y, r: px / scale })
+      return
+    }
     if (event.pointerType === 'touch' || tool !== 'roots' || space.current.down) { if (hover !== null) setHover(null); return }
     const hit = rootUnder(x, y, false)
     setHover(hit >= 0 ? hit : null)
@@ -298,16 +334,46 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       drag.current = null
       setMoving(null)
       setCursor(space.current.down ? 'grab' : toolCursor)
+      if (d?.kind === 'bite') {
+        const [x, y] = toWorld(event.clientX, event.clientY)
+        onBite(event.type === 'pointerup' ? { phase: 'end', x, y, r: 0 } : { phase: 'cancel' })
+        if (event.pointerType === 'touch') setMouth(null)
+      }
       if (d?.kind === 'root' && d.moved && event.type === 'pointerup') onMoveRoot(d.index, d.x, d.y)
       if (d?.kind === 'tap' && event.type === 'pointerup') addRootAt(d.clientX, d.clientY)
     }
   }
 
+  // The experiment by keyboard: arrows move the mouth, and Enter held down eats.
+  const biting = tool === 'bite'
+  useEffect(() => { if (biting) canvas.current?.focus({ preventScroll: true }); else keyBite.current = false }, [biting])
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (!biting || event.metaKey || event.ctrlKey || event.altKey) return
+    const step = (event.shiftKey ? 24 : 6) / scale
+    const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key]
+    if (!by && event.key !== 'Enter') return
+    event.preventDefault(); event.stopPropagation()
+    if (drag.current) return
+    // From where the mouse left it, or the middle of the sheet when that's off it.
+    const on = mouth && mouth.x >= 0 && mouth.y >= 0 && mouth.x <= settings.width && mouth.y <= settings.height
+    const from = on ? mouth : { x: settings.width / 2, y: settings.height / 2 }
+    const x = Math.min(settings.width, Math.max(0, from.x + (by?.[0] ?? 0))), y = Math.min(settings.height, Math.max(0, from.y + (by?.[1] ?? 0)))
+    setMouth({ x, y, px: MOUTH })
+    if (event.key === 'Enter' && !keyBite.current && !event.repeat) { keyBite.current = true; onBite({ phase: 'start', x, y, r: MOUTH / scale }) }
+    else if (by && keyBite.current) onBite({ phase: 'move', x, y, r: MOUTH / scale })
+  }
+  const endKeyBite = (phase: 'end' | 'cancel') => {
+    if (!keyBite.current) return
+    keyBite.current = false
+    onBite(phase === 'end' && mouth ? { phase, x: mouth.x, y: mouth.y, r: 0 } : { phase: 'cancel' })
+  }
+
   return <div ref={box} className="stage-canvas">
-    <canvas ref={canvas} style={{ cursor }} role="img"
-      aria-label={touchFirst() ? 'Sheet preview. With the Roots tool, tap to add a root where veins start, drag a root to move it, or press and hold it to remove it.'
+    <canvas ref={canvas} style={{ cursor }} role={biting ? 'application' : 'img'} tabIndex={biting ? 0 : undefined}
+      onKeyDown={onKeyDown} onKeyUp={event => { if (event.key === 'Enter') endKeyBite('end') }} onBlur={() => endKeyBite('cancel')}
+      aria-label={biting ? 'Bite it: the arrow keys move the mouth, Shift moves it faster, and holding Enter eats the veins under it.' : touchFirst() ? 'Sheet preview. With the Roots tool, tap to add a root where veins start, drag a root to move it, or press and hold it to remove it.'
         : 'Sheet preview. With the Roots tool, click to add a root where veins start, drag a root to move it, or Alt-click it to remove it.'}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-      onPointerLeave={() => { if (!drag.current) setHover(null) }} onContextMenu={event => event.preventDefault()} />
+      onPointerLeave={() => { if (!drag.current) { setHover(null); setMouth(null) } }} onContextMenu={event => event.preventDefault()} />
   </div>
 }

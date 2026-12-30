@@ -4,7 +4,7 @@ import { FilePanel, type ExportKind } from './components/FilePanel'
 import { GrowPanel } from './components/GrowPanel'
 import { ConfirmDialog, HelpDialog, QuickStart, type Pending } from './components/Help'
 import { ShapePanel } from './components/ShapePanel'
-import { Stage, type StageControls, type Tool } from './components/Stage'
+import { Stage, type BiteMove, type StageControls, type Tool } from './components/Stage'
 import { StylePanel } from './components/StylePanel'
 import { TabPanel, Tabs } from './components/Tabs'
 import { TooltipLayer } from './components/Tooltip'
@@ -23,7 +23,7 @@ import { applyPreset, DEFAULTS, interweaving, joining, PRESETS, SYSTEM_NAMES, ty
 import { designSvg } from './lib/svgExport'
 import { atIllustratorSize, shapeFromDrawing } from './lib/importShape'
 import { readSvgDrawing, SvgShapeError } from './lib/svgImport'
-import { formatLength, pixelSize, toUnits, trimZeros, UNIT_LABEL } from './lib/units'
+import { formatLength, formatLong, pixelSize, toUnits, trimZeros, UNIT_LABEL } from './lib/units'
 import { useVeins, type Status } from './useVeins'
 import { version } from '../package.json'
 import { touchFirst } from './lib/touch'
@@ -127,7 +127,8 @@ export function App() {
   const svgInput = useRef<HTMLInputElement>(null)
   const pictureInput = useRef<HTMLInputElement>(null)
 
-  // Back closes an open dialog rather than leaving the page.
+  // Back closes an open dialog, or the experiment, rather than leaving the page.
+  useBack(tool === 'bite', () => setTool('roots'))
   useBack(showHelp || pending !== null, () => { setShowHelp(false); setPending(null) })
 
   // Routine messages fade back to the counts; warnings stay until something else happens.
@@ -149,6 +150,51 @@ export function App() {
   // Join's dead ends are trimmed, and interwoven veins narrowed where they pass close, once growth pauses.
   const growing = model.running
   const scene = useMemo(() => sceneOf(s, rings, net, design.attractors, mirror.used, design.roots, { settled: !growing }), [s, rings, net, design.attractors, design.roots, mirror, growing])
+  // The experiment Bite it (Grow tab): its code loads when it's opened. `chewed` is what the view shows during a bite.
+  const wild = useRef<typeof import('./wild/bite') | null>(null)
+  const meal = useRef<{ bite: import('./wild/bite').Bite; design: Design; x: number; y: number; r: number } | null>(null)
+  const [chewed, setChewed] = useState<ReturnType<import('./wild/bite').Bite['view']> | null>(null)
+  const chewing = useRef(0)
+  const noBite = growing ? 'Wait for the veins to finish, or pause them.' : net.points <= design.roots.length ? 'Grow some veins first.' : false
+  const openBite = async () => {
+    if (tool === 'bite') { setTool('roots'); return }
+    try { wild.current ??= await import('./wild/bite') } catch { setStatus({ text: 'The experiment couldn’t be loaded. Save your project, then reload the page to try again.', warning: true }); return }
+    if (showQuickStart) closeQuickStart()
+    if (!s.showVeins) void model.change({ showVeins: true }, 'showVeins')
+    setChewed(null)
+    setTool('bite')
+  }
+  const dropBite = () => { cancelAnimationFrame(chewing.current); meal.current = null; setChewed(null) }
+  const onBite = (move: BiteMove) => {
+    if (move.phase === 'start') {
+      if (noBite) { setStatus({ text: noBite }); return }
+      meal.current = { bite: new wild.current!.Bite(model.current()), design, x: move.x, y: move.y, r: move.r }
+      setStatus(null)
+    }
+    const m = meal.current
+    if (!m) return
+    // Undo, say, can change the design under a bite.
+    if (move.phase === 'cancel' || m.design !== design) { dropBite(); return }
+    const { bite } = m
+    bite.eat(m.x, m.y, move.x, move.y, move.r || m.r)
+    m.x = move.x; m.y = move.y
+    if (move.phase !== 'end') {
+      // One picture for each frame drawn, however fast the pointer moves.
+      cancelAnimationFrame(chewing.current)
+      chewing.current = requestAnimationFrame(() => { if (meal.current === m) setChewed(bite.view(rings)) })
+      return
+    }
+    dropBite()
+    if (!bite.bitten) { setStatus({ text: 'No vein there. Drag across one to eat it.' }); return }
+    const text = wild.current!.mealText(bite.meal(), s.loops && !joining(s), mm => formatLong(mm, s.units))
+    const left = bite.growth()
+    if (model.regrow(left, bite.front(left))) setStatus({ text })
+  }
+  // Leaving the experiment, or a change of design, drops a bite under way.
+  useEffect(() => { if (tool !== 'bite') { cancelAnimationFrame(chewing.current); meal.current = null } }, [tool])
+  const bitten = tool === 'bite' ? chewed : null
+  const paint = useMemo(() => (bitten ? (ctx: CanvasRenderingContext2D, scale: number, dpr: number) => wild.current?.paintDry(ctx, bitten.dry, s, scale, dpr) : null), [bitten, s])
+
   // Systems with no root, which can't grow.
   const missing = useMemo(() => (s.systems > 1 ? missingSystems(s, design.roots) : []), [s, design.roots])
   const contents = sceneContents(scene)
@@ -454,7 +500,7 @@ export function App() {
   return <main className="studio">
     <TooltipLayer />
     <div className="stage">
-      <Stage scene={scene} settings={s} roots={design.roots} region={region} tool={tool} frameRef={frameRef} controlRef={stageRef}
+      <Stage scene={bitten?.scene ?? scene} settings={s} roots={design.roots} region={region} tool={tool} frameRef={frameRef} controlRef={stageRef}
         onAddRoot={(x, y, moved) => {
           model.addRoot(x, y, system)
           const where = moved === 'outside' ? ' That point was outside the shape, so the root went just inside it.'
@@ -463,7 +509,7 @@ export function App() {
           setStatus({ text: `${stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
         }}
         onMoveRoot={moveRoot} onRemoveRoot={removeRoot} onZoom={setZoom} onNotice={text => setStatus({ text })}
-        onSpaceTap={() => { if (!pending && !showHelp) toggleGrow() }} />
+        onBite={onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp) toggleGrow() }} />
     </div>
 
     <header className="brand glass">
@@ -479,7 +525,8 @@ export function App() {
         { id: 'file', label: 'File', title: 'Save or open a project, and export SVG, DXF or PNG.', badge: unsaved ? 'unsaved changes' : undefined },
       ]} />
       <TabPanel idBase="design" id="grow" value={tab}>
-        <GrowPanel s={s} change={change} onPreset={preset} onShuffle={shuffle} picture={picture?.name ?? null} onPicture={() => pictureInput.current?.click()} />
+        <GrowPanel s={s} change={change} onPreset={preset} onShuffle={shuffle} picture={picture?.name ?? null} onPicture={() => pictureInput.current?.click()}
+          onBite={() => void openBite()} biting={tool === 'bite'} noBite={tool === 'bite' ? false : noBite} />
       </TabPanel>
       <TabPanel idBase="design" id="shape" value={tab}>
         <ShapePanel s={s} imported={design.imported} rootCount={design.roots.length} change={change} onImport={importSvg} onRoots={placeRoots}

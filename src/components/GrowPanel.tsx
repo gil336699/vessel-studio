@@ -33,8 +33,10 @@ const COUPLINGS: Option<Coupling>[] = [
 ]
 const percent = (v: number) => `${Math.round(v * 100)} %`
 
-export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffle, picture, onPicture }: {
+export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffle, picture, onPicture, onBite, biting, noBite }: {
   s: Settings; change: Change; onPreset: (name: PresetName) => void; onShuffle: () => void; picture: string | null; onPicture: () => void
+  // The experiment: open or not, and why it can't be yet.
+  onBite: () => void; biting: boolean; noBite: string | false
 }) {
   // Lengths are stored in mm and shown in the sheet's unit.
   const k = toUnits(1, s.units, s.dpi), unit = UNIT_LABEL[s.units], digits = decimals(s.units, true)
@@ -124,6 +126,13 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
       <SliderField label="Pull" value={s.pull} min={0} max={1} step={0.05} format={v => (v ? `${Math.round(v * 100)} %` : 'Off')}
         tip="A steady pull on every vein, in the direction below: up for trees, down for roots." onChange={pull => change({ pull }, 'pull')} />
       {s.pull > 0 && <Segmented label="Pull toward" options={PULLS} value={s.pullMode} onChange={pullMode => change({ pullMode }, 'pullMode')} />}
+    </Section>
+
+    <Section title="Experiment" folded="Bite it">
+      <p className="hint">Be the caterpillar. Eat some veins, and those cut off from their root go hungry. Then the design grows back from what’s left. Try it on Leaf, then on Leaf with loops.</p>
+      <div className="button-row single">
+        <Button pressed={biting} unavailable={noBite} tip="Drag across the grown veins to eat them, and watch them grow back; Undo takes each bite back." onClick={onBite}>{biting ? 'Leave the experiment' : 'Bite it'}</Button>
+      </div>
     </Section>
   </>
 })

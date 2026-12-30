@@ -21,10 +21,12 @@ const TOOLS: { id: Tool; label: string; icon: IconName; key: string; tip: string
 const TOOL_CAPTION: Record<Tool, string> = {
   roots: 'Click to add a root · Drag one to move it · Alt-click to remove · Space+drag to pan · Scroll to zoom',
   pan: 'Drag to move the view · Scroll or pinch to zoom · Esc for Roots',
+  bite: 'You’re the caterpillar: drag to eat veins',
 }
 const TOUCH_CAPTION: Record<Tool, string> = {
   roots: 'Tap to add a root · Drag one to move it · Press and hold one to remove it · Pinch to zoom, two fingers to pan',
   pan: 'Drag to move the view · Pinch to zoom',
+  bite: 'You’re the caterpillar: drag to eat veins',
 }
 
 export type ViewKey = 'showVeins' | 'showAttractors' | 'showBoundary' | 'showRoots'
@@ -61,7 +63,8 @@ export function ViewBar({ tool, setTool, s, system, setSystem, toggle, zoom, onF
         <Button className="icon-button zoom-step" label="Zoom in" shortcut="+" tip="Zoom in." onClick={() => onZoom(1.25)}><Icon name="plus" /></Button>
       </div>
     </div>
-    <p className="view-caption"><span>{(touchFirst() ? TOUCH_CAPTION : TOOL_CAPTION)[tool]}</span></p>
+    <div className="view-caption" data-biting={tool === 'bite'}><span>{(touchFirst() ? TOUCH_CAPTION : TOOL_CAPTION)[tool]}</span>
+      {tool === 'bite' && <Button className="bite-done" shortcut="Esc" tip="Leave the experiment. What grew stays; Undo brings back the veins from before a bite." onClick={() => setTool('roots')}>Done</Button>}</div>
   </div>
 }
 

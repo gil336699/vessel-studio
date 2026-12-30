@@ -1,22 +1,32 @@
 import { useEffect, useRef } from 'react'
 
-// The browser's Back closes what's open over the page, a dialog for example, rather than leaving the page. Opening
-// adds a history entry for Back to use up; closing any other way takes it out again.
-let leaving: number | undefined
-export function useBack(open: boolean, close: () => void) {
+// The browser's Back closes what's open over the page, the last opened first, rather than leaving the page. Each thing
+// opened adds a history entry for Back to use up; closing it any other way takes an entry out again.
+const open: { close: () => void }[] = []
+let spare = 0 // entries whose thing has closed, about to be taken out
+let ours = 0 // pops the page made itself, taking them out
+
+function onBack() {
+  if (ours > 0) { ours--; return }
+  open.pop()?.close()
+}
+
+export function useBack(isOpen: boolean, close: () => void) {
   const latest = useRef(close)
   useEffect(() => { latest.current = close }, [close])
   useEffect(() => {
-    if (!open) return
-    // One dialog that closes as the next opens keeps the entry.
-    if (leaving !== undefined) { window.clearTimeout(leaving); leaving = undefined }
-    else window.history.pushState({ open: true }, '')
-    let used = false
-    const back = () => { used = true; latest.current() }
-    window.addEventListener('popstate', back)
+    if (!isOpen) return
+    const me = { close: () => latest.current() }
+    window.addEventListener('popstate', onBack) // the same listener, so only ever once
+    open.push(me)
+    // One that opens just as another closes takes over its entry.
+    if (spare > 0) spare--; else window.history.pushState({ open: true }, '')
     return () => {
-      window.removeEventListener('popstate', back)
-      if (!used) leaving = window.setTimeout(() => { leaving = undefined; window.history.back() }, 0)
+      const at = open.indexOf(me)
+      if (at < 0) return // Back closed it, and used its entry.
+      open.splice(at, 1)
+      spare++
+      window.setTimeout(() => { if (spare > 0) { spare--; ours++; window.history.back() } }, 0)
     }
-  }, [open])
+  }, [isOpen])
 }
