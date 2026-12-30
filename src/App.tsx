@@ -9,6 +9,7 @@ import { StylePanel } from './components/StylePanel'
 import { TabPanel, Tabs } from './components/Tabs'
 import { TooltipLayer } from './components/Tooltip'
 import type { Vec } from './veins/geometry'
+import type { Chain } from './veins/network'
 import { randomSeed } from './veins/random'
 import type { Root } from './veins/engine'
 import { fitToSheet, freshDesign, hasGrown, MAX_PART_ROOTS, missingSystems, partsOf, regionOf, rootAt, rootsFor, rootSystem, shapeRings, startRoots, unrootedParts, type Design, type Imported, type RootPlacement } from './lib/design'
@@ -155,6 +156,8 @@ export function App() {
   const meal = useRef<{ bite: import('./wild/bite').Bite; design: Design; x: number; y: number; r: number } | null>(null)
   const [chewed, setChewed] = useState<ReturnType<import('./wild/bite').Bite['view']> | null>(null)
   const chewing = useRef(0)
+  // The veins that dried out, shown faint while that design grows back.
+  const [dried, setDried] = useState<{ dry: Chain[]; design: Design } | null>(null)
   const noBite = growing ? 'Wait for the veins to finish, or pause them.' : net.points <= design.roots.length ? 'Grow some veins first.' : false
   const openBite = async () => {
     if (tool === 'bite') { setTool('roots'); return }
@@ -181,19 +184,21 @@ export function App() {
     if (move.phase !== 'end') {
       // One picture for each frame drawn, however fast the pointer moves.
       cancelAnimationFrame(chewing.current)
-      chewing.current = requestAnimationFrame(() => { if (meal.current === m) setChewed(bite.view(rings)) })
+      chewing.current = requestAnimationFrame(() => { if (meal.current !== m) return; setChewed(bite.view(rings)); if (bite.bitten) setStatus({ text: wild.current!.soFar(bite.meal()) }) })
       return
     }
     dropBite()
     if (!bite.bitten) { setStatus({ text: 'No vein there. Drag across one to eat it.' }); return }
     const text = wild.current!.mealText(bite.meal(), s.loops && !joining(s), mm => formatLong(mm, s.units))
-    const left = bite.growth()
-    if (model.regrow(left, bite.front(left))) setStatus({ text })
+    const left = bite.growth(), { dry } = bite.view(rings), healing = model.regrow(left, bite.front(left))
+    if (healing) { setDried({ dry, design: healing }); setStatus({ text }) }
   }
   // Leaving the experiment, or a change of design, drops a bite under way.
   useEffect(() => { if (tool !== 'bite') { cancelAnimationFrame(chewing.current); meal.current = null } }, [tool])
   const bitten = tool === 'bite' ? chewed : null
-  const paint = useMemo(() => (bitten ? (ctx: CanvasRenderingContext2D, scale: number, dpr: number) => wild.current?.paintDry(ctx, bitten.dry, s, scale, dpr) : null), [bitten, s])
+  const dry = bitten ? bitten.dry : growing && dried?.design === design ? dried.dry : null
+  const faint = !bitten
+  const paint = useMemo(() => (dry ? (ctx: CanvasRenderingContext2D, scale: number, dpr: number) => wild.current?.paintDry(ctx, dry, s, scale, dpr, faint) : null), [dry, faint, s])
 
   // Systems with no root, which can't grow.
   const missing = useMemo(() => (s.systems > 1 ? missingSystems(s, design.roots) : []), [s, design.roots])
@@ -463,7 +468,8 @@ export function App() {
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
       if (event.key === 'Escape') { setShowHelp(false); setPending(null); if (!typing) setTool('roots'); return }
-      if (pending || showHelp) return
+      // A bite under way takes no other key: growing, say, would change the veins under it.
+      if (pending || showHelp || meal.current) return
       if (mod && key === 's') { event.preventDefault(); void saveProject(); return }
       if (mod && key === 'o') { event.preventDefault(); openProject(); return }
       if (typing) return
@@ -509,7 +515,7 @@ export function App() {
           setStatus({ text: `${stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
         }}
         onMoveRoot={moveRoot} onRemoveRoot={removeRoot} onZoom={setZoom} onNotice={text => setStatus({ text })}
-        onBite={onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp) toggleGrow() }} />
+        onBite={onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp && !meal.current) toggleGrow() }} />
     </div>
 
     <header className="brand glass">

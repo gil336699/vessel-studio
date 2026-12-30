@@ -11,7 +11,7 @@ describe('Back', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {})
-    back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    back = vi.spyOn(window.history, 'go').mockImplementation(() => {})
   })
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
   const Page = ({ open, close }: { open: boolean; close: () => void }) => { useBack(open, close); return null }
@@ -32,6 +32,15 @@ describe('Back', () => {
     show(true); show(false)
     vi.runAllTimers()
     expect(back).toHaveBeenCalledTimes(1)
+    expect(back).toHaveBeenCalledWith(-1)
+    act(() => { window.dispatchEvent(new Event('popstate')) }) // the pop that makes
+    // Two closed at once are taken out in one step, as Safari gives one pop for two.
+    const two = createRoot(document.createElement('div'))
+    const both = (o: boolean) => act(() => two.render([createElement(Page, { key: 1, open: o, close }), createElement(Page, { key: 2, open: o, close })]))
+    both(true); both(false)
+    vi.runAllTimers()
+    expect(back).toHaveBeenLastCalledWith(-2)
+    expect(back).toHaveBeenCalledTimes(2)
     act(() => root.unmount())
   })
 })

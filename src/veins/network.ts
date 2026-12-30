@@ -231,8 +231,8 @@ export function separateWidths(x: ArrayLike<number>, y: ArrayLike<number>, paren
 
 export type NetworkStats = { points: number; ends: number; forks: number; loops: number; roots: number; length: number }
 
-// `links`: Join's joins between the trees, whose ends aren't free. `keep` leaves out of the length the points it marks 0,
-// so the length is that of the veins drawn and exported.
+// `links`: Join's joins between the trees, whose ends aren't free. `keep` leaves out the points it marks 0, so the
+// length, forks and ends are those of the veins drawn and exported; `points` counts them all.
 export function networkStats(x: ArrayLike<number>, y: ArrayLike<number>, parent: ArrayLike<number>, joins: ArrayLike<number>, n: number,
   opts: { links?: ArrayLike<number> | null; keep?: Uint8Array | null } = {}): NetworkStats {
   const { links, keep } = opts
@@ -241,8 +241,9 @@ export function networkStats(x: ArrayLike<number>, y: ArrayLike<number>, parent:
   for (let v = 0; v < n; v++) {
     const p = parent[v]
     if (p < 0) { roots++; continue }
+    if (keep && !keep[v]) continue
     kids[p]++
-    if (!keep || keep[v]) length += Math.hypot(x[v] - x[p], y[v] - y[p])
+    length += Math.hypot(x[v] - x[p], y[v] - y[p])
   }
   const joined = new Uint8Array(n)
   for (let i = 0; i + 1 < joins.length; i += 2) {
@@ -257,6 +258,7 @@ export function networkStats(x: ArrayLike<number>, y: ArrayLike<number>, parent:
   }
   let ends = 0, forks = 0
   for (let v = 0; v < n; v++) {
+    if (keep && !keep[v]) continue
     if (kids[v] === 0 && parent[v] >= 0 && !joined[v]) ends++
     if (kids[v] >= 2) forks++
   }

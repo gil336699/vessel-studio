@@ -299,11 +299,11 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     runId.current = client.current?.play(null, committed.current.settings.speed) ?? 0
   }, [remember, current])
 
-  // Goes on growing from other veins, such as those a bite left, as one step for Undo. False when it can't grow now.
+  // Goes on growing from other veins, such as those a bite left, as one step for Undo. The design it grows, or null when it can't grow now.
   // appear: the step each attractor counts from, so growth spreads from the wound.
-  const regrow = useCallback((growth: Growth, appear?: Int32Array): boolean => {
-    if (runningRef.current) return false
-    if (!client.current) { statusRef.current({ text: broken.current || 'Growth is starting up. Try again in a moment.', warning: true }); return false }
+  const regrow = useCallback((growth: Growth, appear?: Int32Array): Design | null => {
+    if (runningRef.current) return null
+    if (!client.current) { statusRef.current({ text: broken.current || 'Growth is starting up. Try again in a moment.', warning: true }); return null }
     const cur = current(), next = { ...cur, growth }
     remember(cur, null)
     commit(next)
@@ -312,7 +312,7 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     runningRef.current = true
     setRunning(true)
     runId.current = client.current.play(null, next.settings.speed)
-    return true
+    return next
   }, [remember, current, commit, load])
 
   const step = useCallback(() => {

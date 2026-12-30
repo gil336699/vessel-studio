@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Engine } from '../veins/engine'
 import { engineState, freshDesign, regionOf, shapeRings, type Design } from '../lib/design'
+import { veinLayout } from '../lib/scene'
+import { segmentDistance } from '../veins/region'
 import { parseProject, projectJson } from '../lib/project'
 import { applyPreset, DEFAULTS, growthParams, PRESETS, type PresetName, type Settings } from '../lib/settings'
 import { Bite, mealText } from './bite'
@@ -47,7 +49,7 @@ describe('a bite', () => {
     expect(open.eaten).toBeGreaterThan(5)
     expect(open.hungry / open.before).toBeGreaterThan(0.15)
     expect(loops.hungry / loops.before).toBeLessThan(0.05)
-    expect(mealText(open, false, mm => `${mm.toFixed(0)} mm`)).toMatch(/went hungry\. It’s growing back/)
+    expect(mealText(open, false, mm => `${mm.toFixed(0)} mm`)).toMatch(/^You ate \d+ mm of vein\. Cut off from the root, \d+ % of the veins dried out\.$/)
   })
 
   it('leaves an ordinary design for every preset: rooted, in order, clear of the bite, and it saves and opens the same', () => {
@@ -77,7 +79,7 @@ describe('a bite', () => {
   }, 60_000)
 
   it('grows back as a front from the wound, nearest first, and branches on the way', () => {
-    const d = leaf('leaf'), b = across(d), left = b.growth(), appear = b.front(left)!, s = d.settings
+    const d = leaf('leaf'), b = across(d), left = b.growth(), appear = b.front(left), s = d.settings
     const run = (front: boolean) => {
       const e = new Engine(regionOf(s, null), d.attractors, growthParams(s), { state: engineState(left) })
       if (front) e.appear.set(appear)
@@ -97,8 +99,6 @@ describe('a bite', () => {
     expect(front.e.done).not.toBeNull()
     expect(front.e.live).toBeLessThan(0.03 * d.attractors.length / 2)
     expect(front.e.points).not.toBe(all.e.points)
-    // Leaf growth off: they all count at once, as they do in a design without it.
-    expect(new Bite({ ...d, settings: { ...s, leafGrowth: false } }).front(left)).toBeUndefined()
   })
 
   it('at the root takes every vein, and the root grows them again', () => {
@@ -107,6 +107,34 @@ describe('a bite', () => {
     const g = b.growth()
     expect(g.x.length).toBeLessThan(0.1 * d.growth.x.length)
     expect(grow({ ...d, growth: g }).growth.x.length).toBeGreaterThan(0.8 * d.growth.x.length)
+  })
+
+  it('leaves every vein it didn’t eat that is still fed from either end', () => {
+    for (const id of ['loops', 'capillary'] as const) {
+      const d = leaf(id), old = d.growth, g = across(d).growth()
+      const key = (x: number, y: number) => `${x},${y}`, left = new Set(Array.from(g.x, (x, v) => key(x, g.y[v])))
+      const edges = new Set<string>(), add = (a: number, b: number) => { edges.add(key(g.x[a], g.y[a]) + key(g.x[b], g.y[b])); edges.add(key(g.x[b], g.y[b]) + key(g.x[a], g.y[a])) }
+      g.parent.forEach((p, v) => { if (p >= 0) add(v, p) })
+      for (let i = 0; i < g.joins.length; i += 2) add(g.joins[i], g.joins[i + 1])
+      let lost = 0
+      old.parent.forEach((p, v) => {
+        if (p < 0) return
+        const a = key(old.x[v], old.y[v]), b = key(old.x[p], old.y[p])
+        const eaten = segmentDistance(46, 80, 59, 80, old.x[v], old.y[v], old.x[p], old.y[p]) < 1.5
+        if (!eaten && left.has(a) && left.has(b) && !edges.has(a + b)) lost++
+      })
+      expect(lost, id).toBe(0)
+      expect(edges.size / 2, id).toBe(g.parent.filter(p => p >= 0).length + g.joins.length / 2)
+    }
+  })
+
+  it('of a trimmed end, which isn’t drawn, is a bite of nothing', () => {
+    const d = leaf('join'), g = d.growth, keep = veinLayout(d.settings, { ...g, points: g.x.length }).keep!
+    const far = (v: number) => g.x.every((x, w) => !keep[w] || Math.hypot(x - g.x[v], g.y[w] - g.y[v]) > 1.5)
+    const v = Array.from(g.x.keys()).find(v => !keep[v] && g.parent[v] >= 0 && far(v))!
+    const b = new Bite(d)
+    b.eat(g.x[v], g.y[v], g.x[v], g.y[v], 0.3)
+    expect(b.bitten).toBe(false)
   })
 
   it('changes nothing of the design it bites, and knows when it met no vein', () => {

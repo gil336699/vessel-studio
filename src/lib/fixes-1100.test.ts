@@ -43,6 +43,8 @@ describe('Measurements with Join', () => {
     const stats = networkStats(e.x, e.y, e.parent, e.joins, e.points, { links: e.links, keep })
     expect(stats.length).toBeCloseTo(drawn, 6)
     expect(stats.length).toBeLessThan(0.8 * networkStats(e.x, e.y, e.parent, e.joins, e.points).length)
+    // Trimmed, every vein left ends in a join.
+    expect(stats.ends).toBe(0)
     expect(widestVein(e.parent, e.points, widths, keep)).toBeCloseTo(Math.max(...veins.map(c => c.width)), 9)
   })
 

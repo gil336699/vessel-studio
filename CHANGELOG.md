@@ -6,14 +6,14 @@ An experiment, Bite it, and fixes from a QA of the whole app.
 
 **Experiment: Bite it** (Grow › Experiment)
 
-- Be the caterpillar: drag across grown veins to eat them. What's cut off from its root goes dry, and what a loop still feeds stays alive. Let go, and the design grows back from what's left.
+- Be the caterpillar: drag across grown veins to eat them. What's cut off from its root dries out, and what a loop still feeds stays alive. Let go, and the design grows back from what's left.
 - Try the same bite on Leaf and on Leaf with loops to see what loops are for. Each bite is one Undo, and the result saves and exports like any design. Nothing else changes if you never open it.
 
 **Fixes**
 
 - **Leaf and Leaf with loops grow the same whatever preset came before.** After Two interwoven they grew in 100 steps instead of 260, which gave a different leaf (6,624 vein points instead of 6,286).
 - **Undo of a change of looks keeps the veins grown since.** Showing the attractors while veins grew, then pressing Undo when they had finished, took the veins back to where they were too.
-- **Total length, Vein ends and Widest vein count what's drawn and exported.** With Inlet to outlet on A4, Total length said 6.94 m when the exports hold 3.61 m, as it counted the trimmed dead ends.
+- **Total length, Forks, Vein ends and Widest vein count what's drawn and exported.** With Inlet to outlet on A4, Total length said 6.94 m when the exports hold 3.61 m, as it counted the trimmed dead ends.
 - **The sheet always fits between the bars.** When a bar above or below it grew taller, the sheet kept its old size and lost its margin.
 - **The browser's Back closes a dialog** instead of leaving the page.
 - **On phones:** the quick start no longer covers the view buttons on a phone held sideways, the sheet is larger on small screens, long messages aren't cut short, and every button is at least 44 px tall.

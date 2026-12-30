@@ -21,12 +21,12 @@ const TOOLS: { id: Tool; label: string; icon: IconName; key: string; tip: string
 const TOOL_CAPTION: Record<Tool, string> = {
   roots: 'Click to add a root · Drag one to move it · Alt-click to remove · Space+drag to pan · Scroll to zoom',
   pan: 'Drag to move the view · Scroll or pinch to zoom · Esc for Roots',
-  bite: 'You’re the caterpillar: drag to eat veins',
+  bite: 'Drag across veins to eat them · Scroll to zoom',
 }
 const TOUCH_CAPTION: Record<Tool, string> = {
   roots: 'Tap to add a root · Drag one to move it · Press and hold one to remove it · Pinch to zoom, two fingers to pan',
   pan: 'Drag to move the view · Pinch to zoom',
-  bite: 'You’re the caterpillar: drag to eat veins',
+  bite: 'Drag to eat veins · Pinch to zoom',
 }
 
 export type ViewKey = 'showVeins' | 'showAttractors' | 'showBoundary' | 'showRoots'
@@ -123,7 +123,7 @@ export const Inspector = memo(function Inspector({ s, stats, net, attractors, ro
     ] as [string, ReactNode, string][] : []),
     ...(interweaving(s) ? [['Closest gap', running ? 'after growing' : Number.isFinite(closest) ? L(Math.max(0, closest)) : '—',
       'The closest two systems’ veins come, edge to edge, after narrowing veins where they pass close.'] as [string, ReactNode, string]] : []),
-    ['Forks', n.forks.toLocaleString(), 'Vein points where a vein splits in two or more.'],
+    ['Forks', n.forks.toLocaleString(), 'Vein points where a vein drawn splits in two or more.'],
     ['Vein ends', n.ends.toLocaleString(), 'Veins that end freely, not in a loop or a join.'],
     ['Loops', n.loops.toLocaleString(), 'Places where veins from two sides met at an attractor and joined, closing a loop, with Loops on (Grow tab).'],
     ['Roots', roots.toLocaleString(), 'Where veins start, added with the Roots tool.'],

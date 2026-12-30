@@ -17,8 +17,8 @@ export type BiteMove = { phase: 'start' | 'move' | 'end'; x: number; y: number; 
 export type StageControls = { fit: () => void; zoomBy: (factor: number) => void }
 
 type View = { zoom: number; panX: number; panY: number }
-// The mouth's radius on screen, for a mouse and for a finger.
-const MOUTH = 14, FINGER_MOUTH = 16
+// The mouth's radius: this many pixels, or a share of a small sheet's shorter side, as on a phone.
+const MOUTH = 14, MOUTH_SHARE = 0.04
 
 type Drag =
   | { kind: 'bite'; id: number }
@@ -93,6 +93,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   const originX = useCallback((s: number, pan: number) => centerX - (settings.width / 2) * s + pan, [centerX, settings.width])
   const originY = useCallback((s: number, pan: number) => centerY - (settings.height / 2) * s + pan, [centerY, settings.height])
   const scale = fitScale * view.zoom
+  const mouthPx = Math.max(4, Math.min(MOUTH, MOUTH_SHARE * Math.min(settings.width, settings.height) * fitScale))
   const ox = originX(scale, view.panX), oy = originY(scale, view.panY)
 
   useEffect(() => onZoom(view.zoom), [view.zoom, onZoom])
@@ -244,7 +245,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     if (event.button !== 0) return
     const [x, y] = toWorld(event.clientX, event.clientY)
     if (tool === 'bite') {
-      const px = event.pointerType === 'touch' ? FINGER_MOUTH : MOUTH
+      const px = mouthPx
       drag.current = { kind: 'bite', id: event.pointerId }
       setMouth({ x, y, px })
       onBite({ phase: 'start', x, y, r: px / scale })
@@ -310,7 +311,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       return
     }
     if (tool === 'bite' && !space.current.down) {
-      const px = event.pointerType === 'touch' ? FINGER_MOUTH : MOUTH
+      const px = mouthPx
       setMouth({ x, y, px })
       if (d?.kind === 'bite') onBite({ phase: 'move', x, y, r: px / scale })
       return
@@ -346,7 +347,12 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
 
   // The experiment by keyboard: arrows move the mouth, and Enter held down eats.
   const biting = tool === 'bite'
-  useEffect(() => { if (biting) canvas.current?.focus({ preventScroll: true }); else keyBite.current = false }, [biting])
+  useEffect(() => {
+    if (!biting) { keyBite.current = false; return }
+    canvas.current?.focus({ preventScroll: true })
+    // On a phone the way in is far below the sheet: bring the sheet back into view.
+    frameRef.current?.parentElement?.scrollIntoView({ block: 'start' })
+  }, [biting, frameRef])
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (!biting || event.metaKey || event.ctrlKey || event.altKey) return
     const step = (event.shiftKey ? 24 : 6) / scale
@@ -358,9 +364,9 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     const on = mouth && mouth.x >= 0 && mouth.y >= 0 && mouth.x <= settings.width && mouth.y <= settings.height
     const from = on ? mouth : { x: settings.width / 2, y: settings.height / 2 }
     const x = Math.min(settings.width, Math.max(0, from.x + (by?.[0] ?? 0))), y = Math.min(settings.height, Math.max(0, from.y + (by?.[1] ?? 0)))
-    setMouth({ x, y, px: MOUTH })
-    if (event.key === 'Enter' && !keyBite.current && !event.repeat) { keyBite.current = true; onBite({ phase: 'start', x, y, r: MOUTH / scale }) }
-    else if (by && keyBite.current) onBite({ phase: 'move', x, y, r: MOUTH / scale })
+    setMouth({ x, y, px: mouthPx })
+    if (event.key === 'Enter' && !keyBite.current && !event.repeat) { keyBite.current = true; onBite({ phase: 'start', x, y, r: mouthPx / scale }) }
+    else if (by && keyBite.current) onBite({ phase: 'move', x, y, r: mouthPx / scale })
   }
   const endKeyBite = (phase: 'end' | 'cancel') => {
     if (!keyBite.current) return

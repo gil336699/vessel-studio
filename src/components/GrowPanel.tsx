@@ -129,9 +129,9 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
     </Section>
 
     <Section title="Experiment" folded="Bite it">
-      <p className="hint">Be the caterpillar. Eat some veins, and those cut off from their root go hungry. Then the design grows back from what’s left. Try it on Leaf, then on Leaf with loops.</p>
+      <p className="hint">Be the caterpillar. Eat some veins, and those cut off from their root dry out. Then the design grows back from what’s left. Try it on Leaf, then on Leaf with loops.</p>
       <div className="button-row single">
-        <Button pressed={biting} unavailable={noBite} tip="Drag across the grown veins to eat them, and watch them grow back; Undo takes each bite back." onClick={onBite}>{biting ? 'Leave the experiment' : 'Bite it'}</Button>
+        <Button pressed={biting} unavailable={noBite} tip="Drag across the grown veins to eat them, and watch them grow back; Undo takes each bite back." onClick={onBite}>Bite it</Button>
       </div>
     </Section>
   </>

@@ -189,11 +189,11 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 
 Grow › Experiment › **Bite it** turns the design round: you stop being its maker and become the caterpillar. Grow some veins first, then drag across them.
 
-- **What you eat goes,** with the attractors under your mouth, so the scar stays. Veins cut off from every root of their own turn dry and go hungry. A vein that a loop still feeds from another side stays alive.
-- **Let go, and the design grows back** from what's left, with its own growth settings. With Leaf growth on, new veins spread from the edge of the wound. Veins that now feed more ends widen by Murray's law, so a detour becomes a main vein.
-- **Compare Leaf and Leaf with loops.** The same bite across the midrib, 60 % of the way down the A4 sheet, left 48 % of Leaf's veins hungry and under 1 % of Leaf with loops'. Real leaves work this way too: dye put into a lemon leaf with a cut main vein flowed round the cut through its loops ([Katifori et al. 2010](https://arxiv.org/abs/0906.0006)). Young *Arabidopsis* leaves can also regrow veins round a cut midvein ([Radhakrishnan et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32108025/)). How this app grows back is a drawing rule, not a model of that.
-- **Zoom in for a smaller bite.** The mouth keeps its size on screen. By keyboard, the arrow keys move it (Shift for longer steps) and holding Enter eats.
-- **Each bite is one Undo.** Done, Esc or the browser's Back leaves the experiment. What grew back is an ordinary design: it saves, exports and grows on like any other.
+- **What you eat goes,** with the attractors under your mouth. Veins cut off from their root dry out, but a vein that a loop still feeds from another side stays alive.
+- **Let go, and the design grows back** from the edge of the wound. Veins that now feed more ends widen by Murray's law, so a detour can become a main vein. The scar stays, unless a later bite dries out the veins round it.
+- **Compare Leaf and Leaf with loops.** The same bite across the midrib of an A4 sheet dried out 48 % of Leaf's veins and under 1 % of Leaf with loops'. Real leaves work this way too: dye put into a lemon leaf with a cut main vein flowed round the cut through its loops ([Katifori et al. 2010](https://arxiv.org/abs/0906.0006)). Young *Arabidopsis* leaves can also regrow veins round a small cut in the midvein ([Radhakrishnan et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32108025/)). How this app grows back is a drawing rule, not a model of that.
+- **Zoom in for a smaller bite.** By keyboard, the arrow keys move the mouth (Shift for longer steps) and holding Enter eats.
+- **Each bite is one Undo.** Done, Esc or the browser's Back leaves the experiment, and the result saves and exports like any design. If you save halfway through growing back, or undo and redo there, the rest grows all at once rather than from the wound's edge.
 
 ## Keyboard shortcuts
 
