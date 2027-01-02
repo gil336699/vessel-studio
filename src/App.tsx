@@ -162,6 +162,7 @@ export function App() {
   const openBite = async () => {
     if (tool === 'bite') { setTool('roots'); return }
     try { wild.current ??= await import('./wild/bite') } catch { setStatus({ text: 'The experiment couldn’t be loaded. Save your project, then reload the page to try again.', warning: true }); return }
+    setStatus(null)
     if (showQuickStart) closeQuickStart()
     if (!s.showVeins) void model.change({ showVeins: true }, 'showVeins')
     setChewed(null)
@@ -240,7 +241,13 @@ export function App() {
 
   // Asks before discarding unsaved work, in an in-app dialog (embedded browsers can block confirm()).
   const guard = useCallback((when: boolean, p: Pending) => { if (when) setPending(p); else p.run() }, [])
-  const { change, unsaved } = model
+  const { unsaved } = model
+  // A warning is about the design as it was, so it goes with the next change, or with Undo.
+  const settle = useCallback(() => setStatus(now => (now?.warning ? null : now)), [])
+  const modelChange = model.change
+  const change = useCallback<typeof modelChange>((...args) => { settle(); return modelChange(...args) }, [modelChange, settle])
+  const undo = () => { setStatus(null); void model.undo() }
+  const redo = () => { setStatus(null); void model.redo() }
 
   const newDesign = () => guard(unsaved, {
     title: 'Start a new design?', confirm: 'Discard and start new',
@@ -443,7 +450,7 @@ export function App() {
   const noRoots = stats.points === 0 && `There are no roots. Pick the Roots tool and ${touchFirst() ? 'tap' : 'click'} ${s.invert ? 'in the space round the shape' : 'inside the shape'} to add one.`
   const noAttractors = design.attractors.length === 0 && 'There are no attractors to grow toward. Raise the count on the Grow tab, or choose another shape.'
   const links = joining(s) ? net.links.length / 2 : null
-  const finished = stats.done && stats.done !== 'empty' && `${DONE_TEXT(stats.done, stats.live, design.attractors.length / 2, s.invert, unrooted, links)} Reset to grow again, change a growth setting, or add a root.`
+  const finished = stats.done && stats.done !== 'empty' && `${DONE_TEXT(stats.done, stats.live, design.attractors.length / 2, s.invert, unrooted, links)} ${stats.done === 'reached' ? 'Reset to grow it again, or change the shape or the attractors.' : 'Reset to grow again, change a growth setting, or add a root.'}`
   const canGrow = noRoots || noAttractors || finished || false
   const resetBlocked = stats.step === 0 && stats.points === design.roots.length && !model.running && 'The veins are already at their roots.'
   const reset = () => guard(stats.step > 0, {
@@ -473,8 +480,8 @@ export function App() {
       if (mod && key === 's') { event.preventDefault(); void saveProject(); return }
       if (mod && key === 'o') { event.preventDefault(); openProject(); return }
       if (typing) return
-      if (mod && key === 'z') { event.preventDefault(); if (event.shiftKey) void model.redo(); else void model.undo(); return }
-      if (mod && key === 'y') { event.preventDefault(); void model.redo(); return }
+      if (mod && key === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return }
+      if (mod && key === 'y') { event.preventDefault(); redo(); return }
       if (mod || event.altKey) return
       if (key === 's') { if (!model.running && !canGrow) { setStatus(null); model.step() } }
       else if (key === 'r') { if (!resetBlocked) reset() }
@@ -512,7 +519,7 @@ export function App() {
           const where = moved === 'outside' ? ' That point was outside the shape, so the root went just inside it.'
             : moved === 'clearance' ? ' It was moved in from the edge, to keep the edge clearance.' : ''
           const starts = s.systems > 1 ? ` It starts system ${SYSTEM_NAMES[system]}.` : ''
-          setStatus({ text: `${stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
+          setStatus({ text: `${stats.done === 'reached' && !model.running ? `Added a root.${starts} Every attractor is already reached, so press Reset, then Grow, to grow from it too. Undo removes it.` : stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
         }}
         onMoveRoot={moveRoot} onRemoveRoot={removeRoot} onZoom={setZoom} onNotice={text => setStatus({ text })}
         onBite={onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp && !meal.current) toggleGrow() }} />
@@ -569,7 +576,7 @@ export function App() {
       <Dock running={model.running} stopping={model.stopping} canGrow={canGrow}
         onGrow={grow} onPause={pause} onStep={() => { setStatus(null); model.step() }} onReset={reset} canReset={resetBlocked}
         status={statusText} warning={missingShown || (status ? Boolean(status.warning) : !model.running && (stats.done === 'out-of-reach' || stats.done === 'cap'))}
-        canUndo={model.canUndo} canRedo={model.canRedo} onUndo={() => void model.undo()} onRedo={() => void model.redo()} />
+        canUndo={model.canUndo} canRedo={model.canRedo} onUndo={undo} onRedo={redo} />
     </div>
 
     {showQuickStart && phone && <QuickStart onClose={closeQuickStart} />}

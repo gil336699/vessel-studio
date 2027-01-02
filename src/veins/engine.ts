@@ -298,7 +298,8 @@ export class Engine {
     const from = this.xs.length
     this.addPoint(x, y, -1, this.systemOf(system))
     this.refreshNearest(from)
-    if (this.done) this.done = null
+    // With every attractor used up there is nothing for it to grow toward, so growth stays finished.
+    if (this.done !== 'reached') this.done = null
     // A new root can be the first in its part, which then grows about it.
     if (!this.centre || this.byPart) this.setLeafGrowth()
   }

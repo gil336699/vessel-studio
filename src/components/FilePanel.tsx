@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { listWords } from '../lib/listWords'
 import { pngProblem } from '../lib/pngExport'
-import type { Settings } from '../lib/settings'
+import { joining, type Settings } from '../lib/settings'
 import { pixelSize } from '../lib/units'
 import { Button, Section, SwitchField } from './Controls'
 import type { Change } from './ShapePanel'
@@ -33,7 +33,7 @@ export const FilePanel = memo(function FilePanel({ s, change, contents, unsaved,
         <Button tip={`Veins ${s.units === 'px' ? 'in pixels, for screens (choose mm, in or pt on the Shape tab for real size)' : `at real size in ${fileUnits}`}, one path per vein with its own width, each part in its own group.`} unavailable={busy || nothing} onClick={() => onExport('svg')}>SVG</Button>
         <Button tip={`DXF in ${s.units === 'in' ? 'inches' : 'millimetres'}, veins as centre lines with each part on its own layer, for Fusion, CAD and CAM.`} unavailable={busy || nothing} onClick={() => onExport('dxf')}>DXF</Button>
       </div>
-      <p className="hint">{nothing || `Exports hold what the view shows: ${listWords(contents)}. SVG and DXF leave out the background, so laser software doesn’t engrave it. The DXF leaves out line widths: its veins are centre lines.${s.systems > 1 ? ' Each system is on its own layer, and so are the joins, to cut, plot or hide on its own.' : ''}${contents.some(c => c === 'the roots' || c === 'the attractors') ? ' Roots and attractors are markers, in the PNG too: hide them in the bar above the sheet before exporting a file to cut or print.' : ''}`}
+      <p className="hint">{nothing || `Exports hold what the view shows: ${listWords(contents)}. SVG and DXF leave out the background, so laser software doesn’t engrave it. The DXF leaves out line widths: its veins are centre lines.${s.systems > 1 ? ` Each system is on its own layer${joining(s) ? ', and so are the joins,' : ','} to cut, plot or hide on its own.` : ''}${contents.some(c => c === 'the roots' || c === 'the attractors') ? ' Roots and attractors are markers, in the PNG too: hide them in the bar above the sheet before exporting a file to cut or print.' : ''}`}
         {fromFile ? ' The page matches the imported SVG: open the SVG in Illustrator, copy it all, and use Edit › Paste in Place in your file to line it up with your artwork.' : ''}</p>
     </Section>
 

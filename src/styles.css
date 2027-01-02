@@ -385,6 +385,8 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: v
   .tab-panel { padding-left: 14px; padding-right: 14px; }
   .compact-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .transport button:has(.compact-label), .floating-bar button:has(.compact-label) { width: 34px; min-width: 34px; padding: 0; }
+  /* Room for the counts of a finished design beside the buttons. */
+  .timeline-status { -webkit-line-clamp: 3; line-clamp: 3; }
 }
 
 /* Tablets: the sheet on top with its bars and dock inside it, panels side by side below. */
@@ -429,6 +431,12 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: v
   .switch-row, .color-row { min-height: 44px; }
   input[type='range'] { height: 44px; }
   select, .number-input { min-height: 44px; }
+}
+
+/* An iPhone zooms the page in when a field or a menu with smaller text is tapped, and leaves it so. */
+@media (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 500px) {
+  select, .number-input { font-size: 16px; }
+  .range-field .number-wrap .number-input { width: 88px; }
 }
 
 /* Windows High Contrast and other forced colours: switches, sliders and the chosen option stay visible. */
