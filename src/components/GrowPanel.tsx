@@ -33,10 +33,11 @@ const COUPLINGS: Option<Coupling>[] = [
 ]
 const percent = (v: number) => `${Math.round(v * 100)} %`
 
-export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffle, picture, onPicture, onBite, biting, noBite }: {
+export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffle, picture, onPicture, onBite, biting, noBite, onLamp, lamp, noLamp }: {
   s: Settings; change: Change; onPreset: (name: PresetName) => void; onShuffle: () => void; picture: string | null; onPicture: () => void
-  // The experiment: open or not, and why it can't be yet.
+  // The experiments: open or not, and why it can't be yet.
   onBite: () => void; biting: boolean; noBite: string | false
+  onLamp: (by: 'lamp' | 'camera') => void; lamp: 'lamp' | 'camera' | null; noLamp: string | false
 }) {
   // Lengths are stored in mm and shown in the sheet's unit.
   const k = toUnits(1, s.units, s.dpi), unit = UNIT_LABEL[s.units], digits = decimals(s.units, true)
@@ -128,10 +129,15 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
       {s.pull > 0 && <Segmented label="Pull toward" options={PULLS} value={s.pullMode} onChange={pullMode => change({ pullMode }, 'pullMode')} />}
     </Section>
 
-    <Section title="Experiment" folded="Bite it">
+    <Section title="Experiments" folded="Bite it, Lamplight">
       <p className="hint">Be the caterpillar. Eat some veins, and those cut off from their root dry out. Then the design grows back from what’s left. Try it on Leaf, then on Leaf with loops.</p>
       <div className="button-row single">
         <Button pressed={biting} unavailable={noBite} tip="Drag across the grown veins to eat them, and watch them grow back; Undo takes each bite back." onClick={onBite}>Bite it</Button>
+      </div>
+      <p className="hint experiment">Lamplight: grow in the dark, and only toward your light. Move a real lamp in front of the camera, or use the pointer. The camera’s picture stays on this device.</p>
+      <div className="button-row one-line">
+        <Button pressed={lamp === 'camera'} unavailable={noLamp} tip="Lead the veins with a real lamp or a phone’s torch: the browser asks for the camera first, and Undo brings your veins back." onClick={() => onLamp('camera')}>Use a lamp</Button>
+        <Button pressed={lamp === 'lamp'} unavailable={noLamp} tip="The pointer is the lamp, with no camera: hold it down to shine; Undo brings your veins back." onClick={() => onLamp('lamp')}>Use pointer</Button>
       </div>
     </Section>
   </>

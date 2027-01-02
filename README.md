@@ -187,13 +187,26 @@ Every placement gives exactly the count asked for, unless an edge clearance leav
 
 ### Experiment: Bite it
 
-Grow › Experiment › **Bite it** turns the design round: you stop being its maker and become the caterpillar. Grow some veins first, then drag across them.
+Grow › Experiments › **Bite it** turns the design round: you stop being its maker and become the caterpillar. Grow some veins first, then drag across them.
 
 - **What you eat goes,** with the attractors under your mouth. Veins cut off from their root dry out, but a vein that a loop still feeds from another side stays alive.
 - **Let go, and the design grows back** from the edge of the wound. Veins that now feed more ends widen by Murray's law, so a detour can become a main vein. The scar stays, unless a later bite dries out the veins round it.
 - **Compare Leaf and Leaf with loops.** The same bite across the midrib of an A4 sheet dried out 48 % of Leaf's veins and under 1 % of Leaf with loops'. Real leaves work this way too: dye put into a lemon leaf with a cut main vein flowed round the cut through its loops ([Katifori et al. 2010](https://arxiv.org/abs/0906.0006)). Young *Arabidopsis* leaves can also regrow veins round a small cut in the midvein ([Radhakrishnan et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32108025/)). How this app grows back is a drawing rule, not a model of that.
 - **Zoom in for a smaller bite.** By keyboard, the arrow keys move the mouth (Shift for longer steps) and holding Enter eats.
 - **Each bite is one Undo.** Done, Esc or the browser's Back leaves the experiment, and the result saves and exports like any design. If you save halfway through growing back, or undo and redo there, the rest grows all at once rather than from the wound's edge.
+
+### Experiment: Lamplight
+
+Grow › Experiments › **Use a lamp** or **Use pointer** puts the sheet in the dark. Veins grow only toward the attractors your light falls on, so you lead them, as a window leads a houseplant.
+
+- **With a real lamp:** the browser asks for the camera first. Then move a lamp or a phone's torch in front of it: the sheet is a looking glass, so moving the lamp to your right moves the light right. A nearer lamp lights more. The app follows the largest bright patch it sees, so a bright window behind you can win; the small picture shows what the camera sees.
+- **With the pointer:** press and hold on the sheet to shine. On a touch screen, hold a finger down. By keyboard, the arrow keys move the lamp (Shift for longer steps) and holding Enter shines it.
+- **In the dark nothing grows,** and the steps stand still. Far from any vein, a light draws one straight stem to it, which branches once it's there.
+- **Unfinished veins grow on** from where they are. Finished ones start again from their roots, after asking.
+- **Done, Esc, Pause or the browser's Back** puts the lamp away and turns the camera off. What grew is an ordinary design: **Grow** fills in the rest, one **Undo** brings back the veins from before, and it saves and exports like any other.
+- **The camera's picture stays on your device.** It's looked at about 15 times a second, at 64 × 48 pixels, and never saved or sent.
+
+It's a drawing rule, not a model of a plant: a real shoot bends because its shaded side grows faster. In computer graphics, [Pałubicki et al. (2009)](https://algorithmicbotany.org/papers/selforg.sig2009.html) grow trees whose buds compete for light and space, and in Sommerer and Mignonneau's installation [*Phototropy*](http://www.medienkunstnetz.de/works/phototropy/) (1994–95) visitors led virtual insects with a real lamp.
 
 ## Keyboard shortcuts
 
@@ -295,6 +308,7 @@ npm run build     # type-check and build to dist/
 | `src/useVeins.ts` | The page's model: the design, the worker, undo and saving state |
 | `docs/` | `research.md` (the algorithm and sources), `rebuild.md` (the old pages), `plan.md` (the 1.0 plan) |
 | `test-fixtures/` | Gil's Illustrator pill outlines, his five TestingShapes (2026-11-18), Illustrator exports made in QA (a word, a logo, earrings, a facade and its frame) and a version 1 project file |
+| `src/wild/` | The experiments, each loaded only when it's opened: `bite.ts` and `lamp.ts` (with `src/useLamp.ts` on the page) |
 | `local/` | Not in git: QA scripts and probes |
 
 ## Sources and credits

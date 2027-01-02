@@ -8,10 +8,9 @@ import { touchFirst } from '../lib/touch'
 import { drawScene } from '../lib/render'
 import type { Scene } from '../lib/scene'
 import type { Settings } from '../lib/settings'
+import { isWild, type Tool } from '../lib/tools'
 import { rootRadius } from '../lib/style'
 
-// bite: the experiment on the Grow tab.
-export type Tool = 'roots' | 'pan' | 'bite'
 // A bite on the sheet: where the mouth is, in millimetres, and its radius.
 export type BiteMove = { phase: 'start' | 'move' | 'end'; x: number; y: number; r: number } | { phase: 'cancel' }
 export type StageControls = { fit: () => void; zoomBy: (factor: number) => void }
@@ -19,6 +18,8 @@ export type StageControls = { fit: () => void; zoomBy: (factor: number) => void 
 type View = { zoom: number; panX: number; panY: number }
 // The mouth's radius: this many pixels, or a share of a small sheet's shorter side, as on a phone.
 const MOUTH = 14, MOUTH_SHARE = 0.04
+// The pointer's pool of light, as a share of the sheet's shorter side.
+const LAMP_SHARE = 0.15
 
 type Drag =
   | { kind: 'bite'; id: number }
@@ -34,7 +35,7 @@ const FIT_PADDING = 20
 // The sheet preview. It fills the window behind the panels and fits the sheet into the free area between them
 // (the frame). With the Roots tool, click to add a root, drag one to move it, Alt-click one to remove it.
 // Space-drag or the Pan tool pans, wheel or pinch zooms, and a tap of Space grows or pauses.
-export function Stage({ scene, settings, roots, region, tool, frameRef, controlRef, onAddRoot, onMoveRoot, onRemoveRoot, onZoom, onNotice, onSpaceTap, onBite, paint }: {
+export function Stage({ scene, settings, roots, region, tool, frameRef, controlRef, onAddRoot, onMoveRoot, onRemoveRoot, onZoom, onNotice, onSpaceTap, onBite, shining, paint }: {
   scene: Scene
   settings: Settings
   roots: Root[]
@@ -50,6 +51,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   onNotice: (text: string) => void
   onSpaceTap: () => void
   onBite: (move: BiteMove) => void
+  shining: boolean // the lamp is lit, so its light shows where it is, not a ring
   // Drawn over the design, in sheet millimetres: the veins a bite cut off.
   paint: ((ctx: CanvasRenderingContext2D, scale: number, dpr: number) => void) | null
 }) {
@@ -66,7 +68,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   const drag = useRef<Drag | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const space = useRef({ down: false, panned: false })
-  const toolCursor = tool === 'pan' ? 'grab' : tool === 'bite' ? 'none' : 'crosshair'
+  const toolCursor = tool === 'pan' ? 'grab' : tool === 'camera' ? 'default' : isWild(tool) ? 'none' : 'crosshair'
 
   // Track the window and the free frame between panels. The frame comes after this in the page, so it's only there to
   // watch once the whole page is, in the second effect.
@@ -93,7 +95,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   const originX = useCallback((s: number, pan: number) => centerX - (settings.width / 2) * s + pan, [centerX, settings.width])
   const originY = useCallback((s: number, pan: number) => centerY - (settings.height / 2) * s + pan, [centerY, settings.height])
   const scale = fitScale * view.zoom
-  const mouthPx = Math.max(4, Math.min(MOUTH, MOUTH_SHARE * Math.min(settings.width, settings.height) * fitScale))
+  const mouthPx = tool === 'lamp' ? LAMP_SHARE * Math.min(settings.width, settings.height) * scale : Math.max(4, Math.min(MOUTH, MOUTH_SHARE * Math.min(settings.width, settings.height) * fitScale))
   const ox = originX(scale, view.panX), oy = originY(scale, view.panY)
 
   useEffect(() => onZoom(view.zoom), [view.zoom, onZoom])
@@ -128,7 +130,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       ctx.stroke()
     }
     if (paint) { ctx.save(); ctx.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; paint(ctx, scale * dpr, dpr); ctx.restore() }
-    if (tool === 'bite' && mouth) {
+    if ((tool === 'bite' || (tool === 'lamp' && !shining)) && mouth) {
       // White, then blue, so the mouth shows on any colour.
       ctx.beginPath()
       ctx.arc((ox + mouth.x * scale) * dpr, (oy + mouth.y * scale) * dpr, mouth.px * dpr, 0, Math.PI * 2)
@@ -136,7 +138,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     }
     // Read-only view state for QA scripts in development builds.
     if (import.meta.env.DEV) (window as unknown as { __stage: unknown }).__stage = { scale, ox, oy, rect: box.current?.getBoundingClientRect() }
-  }, [scene, settings, scale, ox, oy, size, hover, moving, roots, paint, tool, mouth])
+  }, [scene, settings, scale, ox, oy, size, hover, moving, roots, paint, tool, mouth, shining])
 
   const toWorld = useCallback((clientX: number, clientY: number) => {
     const r = box.current!.getBoundingClientRect()
@@ -244,7 +246,8 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     }
     if (event.button !== 0) return
     const [x, y] = toWorld(event.clientX, event.clientY)
-    if (tool === 'bite') {
+    if (tool === 'camera') return
+    if (tool === 'bite' || tool === 'lamp') {
       const px = mouthPx
       drag.current = { kind: 'bite', id: event.pointerId }
       setMouth({ x, y, px })
@@ -310,7 +313,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       setMoving({ index: d.index, x: p[0], y: p[1] })
       return
     }
-    if (tool === 'bite' && !space.current.down) {
+    if ((tool === 'bite' || tool === 'lamp') && !space.current.down) {
       const px = mouthPx
       setMouth({ x, y, px })
       if (d?.kind === 'bite') onBite({ phase: 'move', x, y, r: px / scale })
@@ -346,13 +349,14 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   }
 
   // The experiment by keyboard: arrows move the mouth, and Enter held down eats.
-  const biting = tool === 'bite'
+  const biting = tool === 'bite' || tool === 'lamp', wild = isWild(tool)
   useEffect(() => {
-    if (!biting) { keyBite.current = false; return }
-    canvas.current?.focus({ preventScroll: true })
+    if (!biting) keyBite.current = false
+    if (!wild) return
+    if (biting) canvas.current?.focus({ preventScroll: true })
     // On a phone the way in is far below the sheet: bring the sheet back into view.
     frameRef.current?.parentElement?.scrollIntoView({ block: 'start' })
-  }, [biting, frameRef])
+  }, [biting, wild, frameRef])
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (!biting || event.metaKey || event.ctrlKey || event.altKey) return
     const step = (event.shiftKey ? 24 : 6) / scale
@@ -377,9 +381,16 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   return <div ref={box} className="stage-canvas">
     <canvas ref={canvas} style={{ cursor }} role={biting ? 'application' : 'img'} tabIndex={biting ? 0 : undefined}
       onKeyDown={onKeyDown} onKeyUp={event => { if (event.key === 'Enter') endKeyBite('end') }} onBlur={() => endKeyBite('cancel')}
-      aria-label={biting ? 'Bite it: the arrow keys move the mouth, Shift moves it faster, and holding Enter eats the veins under it.' : touchFirst() ? 'Sheet preview. With the Roots tool, tap to add a root where veins start, drag a root to move it, or press and hold it to remove it.'
+      aria-label={tool === 'lamp' ? 'Lamplight: the arrow keys move the lamp, Shift moves it faster, and holding Enter shines it. Veins grow toward the light.' : tool === 'bite' ? 'Bite it: the arrow keys move the mouth, Shift moves it faster, and holding Enter eats the veins under it.' : touchFirst() ? 'Sheet preview. With the Roots tool, tap to add a root where veins start, drag a root to move it, or press and hold it to remove it.'
         : 'Sheet preview. With the Roots tool, click to add a root where veins start, drag a root to move it, or Alt-click it to remove it.'}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
       onPointerLeave={() => { if (!drag.current) { setHover(null); setMouth(null) } }} onContextMenu={event => event.preventDefault()} />
   </div>
+}
+
+// What the camera sees in the experiment Lamplight, as in a looking glass, to help aim the lamp.
+export function LampView({ video }: { video: HTMLVideoElement }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { box.current?.replaceChildren(video); void video.play().catch(() => { /* it plays when the browser lets it */ }) }, [video])
+  return <div className="lamp-view" ref={box} />
 }

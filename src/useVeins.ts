@@ -8,7 +8,7 @@ import { emptyHistory, record, redo as redoStep, undo as undoStep, type History 
 import { growthParams, LIMITS, type Settings } from './lib/settings'
 import type { PictureData } from './lib/picture'
 import { GrowthClient } from './worker/client'
-import type { Frame, FromRunner } from './worker/runner'
+import type { Frame, FromRunner, Light } from './worker/runner'
 import { formatLength } from './lib/units'
 
 export type Status = { text: string; warning?: boolean } | null
@@ -129,8 +129,11 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     history.current = record(history.current, before, key, Date.now(), points > 100_000 ? 8 : points > 30_000 ? 20 : 60)
     syncHistory()
   }, [])
-  const load = useCallback((d: Design, appear?: Int32Array) => {
-    client.current?.load({ gen: ++gen.current, rings: shapeRings(d.settings, d.imported), attractors: d.attractors, params: growthParams(d.settings), roots: d.roots, state: engineState(d.growth), appear })
+  // Growing by lamplight: once it stops, the engine is loaded again with every attractor awake.
+  const darkRef = useRef(false)
+  const load = useCallback((d: Design, appear?: Int32Array, dark = false) => {
+    darkRef.current = dark
+    client.current?.load({ gen: ++gen.current, rings: shapeRings(d.settings, d.imported), attractors: d.attractors, params: growthParams(d.settings), roots: d.roots, state: engineState(d.growth), appear, dark })
   }, [])
 
   useEffect(() => {
@@ -168,6 +171,8 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
       const { frame } = message
       if (frame.gen !== gen.current) { c?.ack(); return }
       const fits = mirror.apply(frame)
+      // By lamplight the rest is in the dark, not waiting to appear.
+      if (darkRef.current) mirror.waiting = 0
       if (message.kind === 'frame') {
         show(frame.stepsPerSecond)
         // Ready for the next frame once this one is drawn, or after a moment when the browser draws no frames
@@ -189,12 +194,13 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
         runningRef.current = false
         setRunning(false); setStopping(false)
       }
+      if (darkRef.current) load(committed.current)
       if (frame.step !== before) setUnsaved(true)
       waiters.current.splice(0).forEach(resolve => resolve())
     }
     start()
     return () => { client.current?.dispose(); client.current = null }
-  }, [show, mirror])
+  }, [show, mirror, load])
 
   // Stops growing and waits for the worker's last veins, so nothing after it works from a stale copy.
   const halt = useCallback((): Promise<void> => {
@@ -300,20 +306,22 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
   }, [remember, current])
 
   // Goes on growing from other veins, such as those a bite left, as one step for Undo. The design it grows, or null when it can't grow now.
-  // appear: the step each attractor counts from, so growth spreads from the wound.
-  const regrow = useCallback((growth: Growth, appear?: Int32Array): Design | null => {
+  // appear: the step each attractor counts from, so growth spreads from the wound. dark: steps a screen update, by lamplight.
+  const regrow = useCallback((growth: Growth, appear?: Int32Array, dark = 0): Design | null => {
     if (runningRef.current) return null
     if (!client.current) { statusRef.current({ text: broken.current || 'Growth is starting up. Try again in a moment.', warning: true }); return null }
     const cur = current(), next = { ...cur, growth }
     remember(cur, null)
     commit(next)
-    load(next, appear)
+    load(next, appear, dark > 0)
     setUnsaved(true)
     runningRef.current = true
     setRunning(true)
-    runId.current = client.current.play(null, next.settings.speed)
+    runId.current = client.current.play(null, dark || next.settings.speed)
     return next
   }, [remember, current, commit, load])
+
+  const shine = useCallback((light: Light | null) => { if (darkRef.current) client.current?.light(light) }, [])
 
   const step = useCallback(() => {
     if (runningRef.current) return
@@ -397,7 +405,7 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
 
   return {
     design, stats, net, mirror, running, stopping, unsaved, canUndo, canRedo,
-    current, change, pictureChanged, play, regrow, step, pause, reset, undo, redo, addRoot, setRoots, replace, markSaved,
+    current, change, pictureChanged, play, regrow, shine, step, pause, reset, undo, redo, addRoot, setRoots, replace, markSaved,
   }
 }
 

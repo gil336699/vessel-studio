@@ -4,7 +4,8 @@ import { FilePanel, type ExportKind } from './components/FilePanel'
 import { GrowPanel } from './components/GrowPanel'
 import { ConfirmDialog, HelpDialog, QuickStart, type Pending } from './components/Help'
 import { ShapePanel } from './components/ShapePanel'
-import { Stage, type BiteMove, type StageControls, type Tool } from './components/Stage'
+import { LampView, Stage, type BiteMove, type StageControls } from './components/Stage'
+import { isWild, type Tool } from './lib/tools'
 import { StylePanel } from './components/StylePanel'
 import { TabPanel, Tabs } from './components/Tabs'
 import { TooltipLayer } from './components/Tooltip'
@@ -29,6 +30,7 @@ import { useVeins, type Status } from './useVeins'
 import { version } from '../package.json'
 import { touchFirst } from './lib/touch'
 import { useBack } from './useBack'
+import { useLamp } from './useLamp'
 import { useMedia } from './useMedia'
 
 type TabId = 'grow' | 'shape' | 'style' | 'file'
@@ -129,7 +131,7 @@ export function App() {
   const pictureInput = useRef<HTMLInputElement>(null)
 
   // Back closes an open dialog, or the experiment, rather than leaving the page.
-  useBack(tool === 'bite', () => setTool('roots'))
+  useBack(isWild(tool), () => setTool('roots'))
   useBack(showHelp || pending !== null, () => { setShowHelp(false); setPending(null) })
 
   // Routine messages fade back to the counts; warnings stay until something else happens.
@@ -196,10 +198,18 @@ export function App() {
   }
   // Leaving the experiment, or a change of design, drops a bite under way.
   useEffect(() => { if (tool !== 'bite') { cancelAnimationFrame(chewing.current); meal.current = null } }, [tool])
+
+  const lamp = useLamp({ model, s, tool, setTool, setStatus })
+  const askLamp = (by: 'lamp' | 'camera') => tool === by ? setTool('roots') : guard(!lamp.on && Boolean(stats.done), {
+    title: 'Grow again in the dark?', confirm: 'Start',
+    body: 'The veins start again from their roots, and grow only toward your light. Undo brings these veins back.',
+    run: () => { if (showQuickStart) closeQuickStart(); void lamp.open(by) },
+  })
   const bitten = tool === 'bite' ? chewed : null
   const dry = bitten ? bitten.dry : growing && dried?.design === design ? dried.dry : null
   const faint = !bitten
-  const paint = useMemo(() => (dry ? (ctx: CanvasRenderingContext2D, scale: number, dpr: number) => wild.current?.paintDry(ctx, dry, s, scale, dpr, faint) : null), [dry, faint, s])
+  const { paint: dusk, light } = lamp
+  const paint = useMemo(() => dusk ? (ctx: CanvasRenderingContext2D) => dusk(ctx, light, s, design.attractors, mirror.used) : (dry ? (ctx: CanvasRenderingContext2D, scale: number, dpr: number) => wild.current?.paintDry(ctx, dry, s, scale, dpr, faint) : null), [dry, faint, s, dusk, light, design.attractors, mirror])
 
   // Systems with no root, which can't grow.
   const missing = useMemo(() => (s.systems > 1 ? missingSystems(s, design.roots) : []), [s, design.roots])
@@ -460,7 +470,8 @@ export function App() {
   })
   // Growing clears old messages so the counts show; pausing says so briefly.
   const grow = () => { setStatus(null); if (showQuickStart) closeQuickStart(); model.play() }
-  const pause = () => { model.pause(); setStatus({ text: 'Paused. Press Grow to carry on.' }) }
+  // By lamplight, Pause puts the lamp away.
+  const pause = () => { if (lamp.on) { setTool('roots'); return } model.pause(); setStatus({ text: 'Paused. Press Grow to carry on.' }) }
   const toggleGrow = () => { if (model.running) pause(); else if (!canGrow) grow(); else setStatus({ text: canGrow }) }
   const toggle = (key: ViewKey) => change({ [key]: !s[key] }, key)
   const shuffle = useCallback(() => change({ seed: randomSeed() }, 'seed'), [change])
@@ -507,7 +518,7 @@ export function App() {
   const missingText = missing.length && design.roots.length ? `System ${missing.map(t => SYSTEM_NAMES[t]).join(' and ')} has no root yet, so it won’t grow${joining(s) ? ' and the trees can’t join' : ''}: pick ${SYSTEM_NAMES[missing[0]]} in the bar above the sheet, then ${touchFirst() ? 'tap' : 'click'} ${s.invert ? 'round the shape' : 'inside the shape'}.` : ''
   // It shows over routine messages, such as a root added, until each system has a root; other warnings stay first.
   const missingShown = Boolean(missingText) && !stats.done && !model.running && !model.stopping && !status?.warning
-  const statusText = missingShown ? missingText : status?.text ?? (model.stopping ? 'Stopping after the current step…'
+  const statusText = missingShown ? missingText : status?.text ?? (lamp.on && model.running && !light ? `Dark, so nothing grows. ${counts}` : null) ?? (model.stopping ? 'Stopping after the current step…'
     : model.running ? `Growing · ${counts}` : doneText ? (stats.done === 'out-of-reach' || stats.done === 'cap' ? doneText : `${doneText} ${counts}`) : counts)
 
   return <main className="studio">
@@ -522,7 +533,7 @@ export function App() {
           setStatus({ text: `${stats.done === 'reached' && !model.running ? `Added a root.${starts} Every attractor is already reached, so press Reset, then Grow, to grow from it too. Undo removes it.` : stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
         }}
         onMoveRoot={moveRoot} onRemoveRoot={removeRoot} onZoom={setZoom} onNotice={text => setStatus({ text })}
-        onBite={onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp && !meal.current) toggleGrow() }} />
+        shining={light !== null} onBite={tool === 'lamp' ? move => lamp.shine(move.phase === 'start' || move.phase === 'move' ? { x: move.x, y: move.y, r: move.r } : null) : onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp && !meal.current) toggleGrow() }} />
     </div>
 
     <header className="brand glass">
@@ -539,7 +550,8 @@ export function App() {
       ]} />
       <TabPanel idBase="design" id="grow" value={tab}>
         <GrowPanel s={s} change={change} onPreset={preset} onShuffle={shuffle} picture={picture?.name ?? null} onPicture={() => pictureInput.current?.click()}
-          onBite={() => void openBite()} biting={tool === 'bite'} noBite={tool === 'bite' ? false : noBite} />
+          onBite={() => void openBite()} biting={tool === 'bite'} noBite={tool === 'bite' ? false : noBite}
+          onLamp={askLamp} lamp={tool === 'lamp' || tool === 'camera' ? tool : null} noLamp={lamp.on ? false : growing ? 'Wait for the veins to finish, or pause them.' : noRoots || noAttractors || false} />
       </TabPanel>
       <TabPanel idBase="design" id="shape" value={tab}>
         <ShapePanel s={s} imported={design.imported} rootCount={design.roots.length} change={change} onImport={importSvg} onRoots={placeRoots}
@@ -572,6 +584,7 @@ export function App() {
       <ViewBar tool={tool} setTool={setTool} s={s} system={system} setSystem={t => { setChosenSystem(t); setTool('roots') }} toggle={toggle} zoom={zoom} onFit={() => stageRef.current?.fit()} onZoom={f => stageRef.current?.zoomBy(f)} />
       <div className="sheet-frame" ref={frameRef}>
         {showQuickStart && !phone && <QuickStart onClose={closeQuickStart} />}
+        {lamp.camera && <LampView video={lamp.camera.video} />}
       </div>
       <Dock running={model.running} stopping={model.stopping} canGrow={canGrow}
         onGrow={grow} onPause={pause} onStep={() => { setStatus(null); model.step() }} onReset={reset} canReset={resetBlocked}

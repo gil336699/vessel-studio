@@ -8,7 +8,11 @@ import { Region } from '../veins/region'
 
 export type Load = { gen: number; rings: Ring[]; attractors: Float64Array; params: GrowthParams; roots: Root[]; state: EngineState | null
   // The step each attractor counts from, when it isn't leaf growth's own: how a design grows back from a bite.
-  appear?: Int32Array }
+  appear?: Int32Array
+  // The experiment Lamplight: every attractor is in the dark until a light falls on it.
+  dark?: boolean }
+// A pool of light on the sheet, in millimetres.
+export type Light = { x: number; y: number; r: number }
 
 export type Frame = {
   gen: number
@@ -30,6 +34,8 @@ export type ToRunner =
   // steps: null grows until stopped; a number runs that many steps, as Step does.
   | { kind: 'play'; run: number; steps: number | null; perBatch: number }
   | { kind: 'speed'; perBatch: number }
+  // Where the light falls, for a design loaded dark; null is no light.
+  | { kind: 'light'; light: Light | null }
   | { kind: 'stop' }
   // The page drew the last frame and can take another.
   | { kind: 'ack' }
@@ -44,6 +50,9 @@ const DEADLINE_MS = 30 // a batch stops early after this, so Stop and edits neve
 // Browsers slow a hidden page's timers, even a worker's, to a few a second. A batch then catches up on the
 // steps it missed, for up to half the time since the last batch and never more than this.
 const CATCH_UP_MS = 120
+// In the dark: an attractor that hasn't appeared. Growth that uses none of the lit ones for this many steps rests
+// until the light moves.
+const NEVER = 0x7fffffff, REST_STEPS = 400
 
 export function createRunner(post: (message: FromRunner, transfer: Transferable[]) => void, now: () => number = () => performance.now()) {
   let engine: Engine | null = null
@@ -55,6 +64,20 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
   let used: number[] = []
   let dirty = false, inFlight = false
   let rateSteps = 0, rateStart = 0, rate = 0
+
+  let dark = false, light: Light | null = null, resting = false
+
+  // Wakes the attractors the light falls on and puts the rest to sleep. Whether any is awake.
+  function shine(e: Engine): boolean {
+    let lit = false
+    for (let i = 0; i < e.ax.length; i++) {
+      if (e.used[i]) continue
+      const on = light !== null && Math.hypot(e.ax[i] - light.x, e.ay[i] - light.y) <= light.r
+      e.appear[i] = on ? 0 : NEVER
+      if (on) lit = true
+    }
+    return lit
+  }
 
   function frame(): [Frame, Transferable[]] {
     const e = engine!
@@ -93,6 +116,8 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
     const since = lastBatch ? Math.min(1000, started - lastBatch) : BATCH_MS
     lastBatch = started
     // Growing runs Speed steps per display frame, catching up when timers fire late; Step runs exactly its count.
+    // Nothing grows in the dark, nor where every lit attractor is out of reach: wait for the light to move.
+    if (dark && (!shine(e) || resting)) { current.timer = setTimeout(guarded(batch), BATCH_MS); flush(); return }
     const limit = current.remaining === null ? Math.max(current.perBatch, Math.round((current.perBatch * since) / BATCH_MS)) : Math.min(current.perBatch, current.remaining)
     const deadline = current.remaining === null ? Math.min(CATCH_UP_MS, Math.max(DEADLINE_MS, since / 2)) : DEADLINE_MS
     let steps = 0
@@ -102,6 +127,7 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
       for (const s of change.used) used.push(s)
       steps++
       if (e.done) break
+      if (dark && ((!change.grew && !change.used.length && !change.linked) || e.idle >= REST_STEPS)) { resting = true; break }
     }
     const t = now()
     rateSteps += steps
@@ -134,6 +160,8 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
         if (load.appear) next.appear.set(load.appear)
         gen = load.gen
         engine = next
+        dark = Boolean(load.dark); light = null; resting = false
+        if (dark) shine(engine)
         // The page already has this state; the first frame it needs is the next change. With leaf growth, it doesn't
         // know how many attractors are still to appear, so an empty frame tells it.
         sentPoints = engine.points; sentJoins = engine.joins.length / 2; sentLinks = engine.links.length / 2; used = []
@@ -146,7 +174,8 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
     const e = engine
     if (!e) return
     switch (message.kind) {
-      case 'params': e.setParams(message.params); dirty = true; flush(); return
+      case 'params': e.setParams(message.params); resting = false; dirty = true; flush(); return
+      case 'light': light = message.light; resting = false; e.idle = 0; return
       case 'speed': if (run) run.perBatch = Math.max(1, message.perBatch); return
       case 'play':
         if (run) clearTimeout(run.timer)

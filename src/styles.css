@@ -239,6 +239,8 @@ input[type='color']::-moz-color-swatch { border: 1px solid var(--separator); bor
 /* Rows whose labels fit on one line when the padding is a little tighter. */
 .button-row.one-line button { padding-inline: 8px; white-space: nowrap; }
 .button-row.single { grid-template-columns: minmax(0, 1fr); }
+.button-row:not([role]) button[aria-pressed='true'] { background: color-mix(in srgb, var(--tint) 18%, transparent); color: var(--label); box-shadow: inset 0 0 0 1.5px var(--tint); }
+.hint.experiment { margin-top: 18px; }
 .button-row.preset-row { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
 .button-row.roots-row { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
 .button-row.preset-row button, .button-row.roots-row button { padding-inline: 6px; }
@@ -329,8 +331,11 @@ details[open] > summary::after { transform: rotate(45deg); }
   -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
 }
 /* The experiment's words and its Done button show on phones too. */
-.view-caption[data-biting='true'] { flex-wrap: nowrap; align-items: center; }
+.view-caption[data-wild='true'] { flex-wrap: nowrap; align-items: center; }
 .view-caption .bite-done { min-height: 28px; padding: 0 14px; font-size: 12px; pointer-events: auto; background: var(--glass-dense); box-shadow: var(--selected-shadow); }
+/* Lamplight: what the camera sees, as in a looking glass. */
+.lamp-view { width: 112px; height: 84px; overflow: hidden; border-radius: var(--r-group); box-shadow: var(--selected-shadow); background: #000; }
+.lamp-view video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .stage-canvas canvas:focus-visible { outline-offset: -3px; }
 
 /* Between the tool bars and the dock, so it never covers either. */
@@ -405,7 +410,8 @@ kbd { display: inline-block; padding: 1px 7px; border-radius: 6px; background: v
   .studio > .quick-start { grid-area: guide; position: relative; z-index: 1; width: 100%; }
   /* Tall enough that the sheet isn't squeezed small between its bars, however little of the page the browser shows. */
   .center { min-height: max(62dvh, 520px); }
-  .view-caption:not([data-biting='true']) { display: none; }
+  .view-caption:not([data-wild='true']) { display: none; }
+  .lamp-view { width: 80px; height: 60px; }
   /* Pinch zooms on phones, so the bar keeps only the fit button. */
   .zoom-step, .floating-bar .bar-divider { display: none; }
   .timeline { flex-wrap: wrap; }

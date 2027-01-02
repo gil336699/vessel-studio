@@ -6,7 +6,7 @@ import { formatLength, formatLong } from '../lib/units'
 import type { Stats } from '../useVeins'
 import { Button } from './Controls'
 import { Icon, type IconName } from './Icon'
-import type { Tool } from './Stage'
+import { isWild, type Tool } from '../lib/tools'
 import { touchFirst } from '../lib/touch'
 import type { Mirror } from '../lib/scene'
 
@@ -22,11 +22,15 @@ const TOOL_CAPTION: Record<Tool, string> = {
   roots: 'Click to add a root · Drag one to move it · Alt-click to remove · Space+drag to pan · Scroll to zoom',
   pan: 'Drag to move the view · Scroll or pinch to zoom · Esc for Roots',
   bite: 'Drag across veins to eat them · Scroll to zoom',
+  lamp: 'Press and hold on the sheet to shine · Veins grow toward the light',
+  camera: 'Shine a lamp or a phone’s torch at the camera · Veins grow toward the light',
 }
 const TOUCH_CAPTION: Record<Tool, string> = {
   roots: 'Tap to add a root · Drag one to move it · Press and hold one to remove it · Pinch to zoom, two fingers to pan',
   pan: 'Drag to move the view · Pinch to zoom',
   bite: 'Drag to eat veins · Pinch to zoom',
+  lamp: 'Hold a finger on the sheet to shine',
+  camera: 'Face a lamp, and veins grow to it',
 }
 
 export type ViewKey = 'showVeins' | 'showAttractors' | 'showBoundary' | 'showRoots'
@@ -63,8 +67,8 @@ export function ViewBar({ tool, setTool, s, system, setSystem, toggle, zoom, onF
         <Button className="icon-button zoom-step" label="Zoom in" shortcut="+" tip="Zoom in." onClick={() => onZoom(1.25)}><Icon name="plus" /></Button>
       </div>
     </div>
-    <div className="view-caption" data-biting={tool === 'bite'}><span>{(touchFirst() ? TOUCH_CAPTION : TOOL_CAPTION)[tool]}</span>
-      {tool === 'bite' && <Button className="bite-done" shortcut="Esc" tip="Leave the experiment. What grew stays; Undo brings back the veins from before a bite." onClick={() => setTool('roots')}>Done</Button>}</div>
+    <div className="view-caption" data-wild={isWild(tool)}><span>{(touchFirst() ? TOUCH_CAPTION : TOOL_CAPTION)[tool]}</span>
+      {isWild(tool) && <Button className="bite-done" shortcut="Esc" tip={`Leave the experiment. What grew stays; Undo brings back the veins from before ${tool === 'bite' ? 'a bite' : 'the lamp'}.`} onClick={() => setTool('roots')}>Done</Button>}</div>
   </div>
 }
 
