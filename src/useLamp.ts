@@ -28,7 +28,7 @@ export function useLamp({ model, s, tool, setTool, setStatus }: {
   const putAway = useCallback(() => { asked.current?.close(); asked.current = null; setCamera(null); setLight(null) }, [])
 
   // Takes back a request for the camera the browser hasn't answered yet.
-  const cancel = useCallback(() => { if (!growing.current) putAway() }, [putAway])
+  const cancel = useCallback(() => { if (growing.current || !asked.current) return; putAway(); setStatus(null) }, [putAway, setStatus])
 
   const open = async (by: 'lamp' | 'camera') => {
     let mod: Code
@@ -85,6 +85,8 @@ export function useLamp({ model, s, tool, setTool, setStatus }: {
     pause()
     setStatus(why ? { text: why, warning: true } : { text: 'The lamp is put away. Keep the veins as they are, or press Grow to fill in the rest. Undo brings back the ones from before.' })
   }, [on, running, points, putAway, setTool, putBack, pause, setStatus])
+  // Choosing another tool takes back a request for the camera too.
+  useEffect(() => { if (tool !== 'lamp' && tool !== 'camera') cancel() }, [tool, cancel])
   useEffect(() => () => asked.current?.close(), [])
 
   return { on, open, cancel, shine, light, camera, paint: on && code ? code.paintDusk : null }

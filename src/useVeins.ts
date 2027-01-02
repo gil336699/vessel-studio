@@ -327,7 +327,8 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     await halt()
     const cur = current(), past = history.current.past
     const at = past.findIndex(d => d.growth === from.growth)
-    if (at >= 0 && at === past.length - 1) { history.current = { ...history.current, past: past.slice(0, -1) }; syncHistory() }
+    // Steps taken since keep their changes, with the veins put back.
+    if (at >= 0) { history.current = { ...history.current, past: [...past.slice(0, at), ...past.slice(at + 1).map(d => ({ ...d, growth: from.growth }))] }; syncHistory() }
     const next = { ...cur, growth: from.growth }
     commit(next)
     load(next)

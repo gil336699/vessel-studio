@@ -530,7 +530,7 @@ export function App() {
           const where = moved === 'outside' ? ' That point was outside the shape, so the root went just inside it.'
             : moved === 'clearance' ? ' It was moved in from the edge, to keep the edge clearance.' : ''
           const starts = s.systems > 1 ? ` It starts system ${SYSTEM_NAMES[system]}.` : ''
-          setStatus({ text: `${stats.done === 'reached' && !model.running && !joining(s) ? `Added a root.${starts} Every attractor is already reached, so press Reset, then Grow, to grow from it too. Undo removes it.` : stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
+          setStatus({ text: `${stats.done === 'reached' && !model.running ? joining(s) ? `Added a root.${starts} Every attractor is already reached, so it grows only if a vein of the other tree ends nearby. Undo removes it.` : `Added a root.${starts} Every attractor is already reached, so press Reset, then Grow, to grow from it too. Undo removes it.` : stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
         }}
         onMoveRoot={moveRoot} onRemoveRoot={removeRoot} onZoom={setZoom} onNotice={text => setStatus({ text })}
         shining={light !== null} onBite={tool === 'lamp' ? move => lamp.shine(move.phase === 'start' || move.phase === 'move' ? { x: move.x, y: move.y, r: move.r } : null) : onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp && !meal.current) toggleGrow() }} />
