@@ -460,7 +460,7 @@ export function App() {
   const noRoots = stats.points === 0 && `There are no roots. Pick the Roots tool and ${touchFirst() ? 'tap' : 'click'} ${s.invert ? 'in the space round the shape' : 'inside the shape'} to add one.`
   const noAttractors = design.attractors.length === 0 && 'There are no attractors to grow toward. Raise the count on the Grow tab, or choose another shape.'
   const links = joining(s) ? net.links.length / 2 : null
-  const finished = stats.done && stats.done !== 'empty' && `${DONE_TEXT(stats.done, stats.live, design.attractors.length / 2, s.invert, unrooted, links)} ${stats.done === 'reached' ? 'Reset to grow it again, or change the shape or the attractors.' : 'Reset to grow again, change a growth setting, or add a root.'}`
+  const finished = stats.done && stats.done !== 'empty' && `${DONE_TEXT(stats.done, stats.live, design.attractors.length / 2, s.invert, unrooted, links)} ${stats.done === 'reached' && !joining(s) ? 'Reset to grow it again, or change the shape or the attractors.' : 'Reset to grow again, change a growth setting, or add a root.'}`
   const canGrow = noRoots || noAttractors || finished || false
   const resetBlocked = stats.step === 0 && stats.points === design.roots.length && !model.running && 'The veins are already at their roots.'
   const reset = () => guard(stats.step > 0, {
@@ -485,7 +485,7 @@ export function App() {
       const typing = Boolean(target?.closest('input:not([type=range]):not([type=checkbox]), select, textarea'))
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
-      if (event.key === 'Escape') { setShowHelp(false); setPending(null); if (!typing) setTool('roots'); return }
+      if (event.key === 'Escape') { setShowHelp(false); setPending(null); lamp.cancel(); if (!typing) setTool('roots'); return }
       // A bite under way takes no other key: growing, say, would change the veins under it.
       if (pending || showHelp || meal.current) return
       if (mod && key === 's') { event.preventDefault(); void saveProject(); return }
@@ -518,7 +518,7 @@ export function App() {
   const missingText = missing.length && design.roots.length ? `System ${missing.map(t => SYSTEM_NAMES[t]).join(' and ')} has no root yet, so it won’t grow${joining(s) ? ' and the trees can’t join' : ''}: pick ${SYSTEM_NAMES[missing[0]]} in the bar above the sheet, then ${touchFirst() ? 'tap' : 'click'} ${s.invert ? 'round the shape' : 'inside the shape'}.` : ''
   // It shows over routine messages, such as a root added, until each system has a root; other warnings stay first.
   const missingShown = Boolean(missingText) && !stats.done && !model.running && !model.stopping && !status?.warning
-  const statusText = missingShown ? missingText : status?.text ?? (lamp.on && model.running && !light ? `Dark, so nothing grows. ${counts}` : null) ?? (model.stopping ? 'Stopping after the current step…'
+  const statusText = missingShown ? missingText : status?.text ?? (lamp.on && model.running ? light ? `Growing toward the light · ${stats.points.toLocaleString()} vein points` : (tool === 'camera' ? 'No lamp seen yet, so nothing grows. Point a phone’s torch at the camera.' : 'Dark, so nothing grows.') : null) ?? (model.stopping ? 'Stopping after the current step…'
     : model.running ? `Growing · ${counts}` : doneText ? (stats.done === 'out-of-reach' || stats.done === 'cap' ? doneText : `${doneText} ${counts}`) : counts)
 
   return <main className="studio">
@@ -530,7 +530,7 @@ export function App() {
           const where = moved === 'outside' ? ' That point was outside the shape, so the root went just inside it.'
             : moved === 'clearance' ? ' It was moved in from the edge, to keep the edge clearance.' : ''
           const starts = s.systems > 1 ? ` It starts system ${SYSTEM_NAMES[system]}.` : ''
-          setStatus({ text: `${stats.done === 'reached' && !model.running ? `Added a root.${starts} Every attractor is already reached, so press Reset, then Grow, to grow from it too. Undo removes it.` : stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
+          setStatus({ text: `${stats.done === 'reached' && !model.running && !joining(s) ? `Added a root.${starts} Every attractor is already reached, so press Reset, then Grow, to grow from it too. Undo removes it.` : stats.step > 0 ? `Added a root: it grows a vein of its own.${starts} Undo removes it.` : `Added a root.${starts}`}${where}` })
         }}
         onMoveRoot={moveRoot} onRemoveRoot={removeRoot} onZoom={setZoom} onNotice={text => setStatus({ text })}
         shining={light !== null} onBite={tool === 'lamp' ? move => lamp.shine(move.phase === 'start' || move.phase === 'move' ? { x: move.x, y: move.y, r: move.r } : null) : onBite} paint={paint} onSpaceTap={() => { if (!pending && !showHelp && !meal.current) toggleGrow() }} />
@@ -581,7 +581,7 @@ export function App() {
     </aside>
 
     <div className="center">
-      <ViewBar tool={tool} setTool={setTool} s={s} system={system} setSystem={t => { setChosenSystem(t); setTool('roots') }} toggle={toggle} zoom={zoom} onFit={() => stageRef.current?.fit()} onZoom={f => stageRef.current?.zoomBy(f)} />
+      <ViewBar tool={tool} hint={tool === 'camera' ? (light ? 'Move the lamp, and the veins follow' : 'No lamp seen yet: point a phone’s torch at the camera') : null} setTool={setTool} s={s} system={system} setSystem={t => { setChosenSystem(t); setTool('roots') }} toggle={toggle} zoom={zoom} onFit={() => stageRef.current?.fit()} onZoom={f => stageRef.current?.zoomBy(f)} />
       <div className="sheet-frame" ref={frameRef}>
         {showQuickStart && !phone && <QuickStart onClose={closeQuickStart} />}
         {lamp.camera && <LampView video={lamp.camera.video} />}

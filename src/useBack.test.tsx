@@ -41,6 +41,22 @@ describe('Back', () => {
     vi.runAllTimers()
     expect(back).toHaveBeenLastCalledWith(-2)
     expect(back).toHaveBeenCalledTimes(2)
+    act(() => { window.dispatchEvent(new Event('popstate')) })
+    act(() => root.unmount())
+  })
+
+  it('keeps an entry for what opens while the browser is still taking another’s out', () => {
+    const close = vi.fn(), root = createRoot(document.createElement('div'))
+    const show = (open: boolean) => act(() => root.render(createElement(Page, { open, close })))
+    show(true); show(false)
+    vi.runAllTimers() // the entry is on its way out
+    show(true)
+    expect(push).toHaveBeenCalledTimes(1) // one put in now would be taken out instead
+    act(() => { window.dispatchEvent(new Event('popstate')) })
+    expect(push).toHaveBeenCalledTimes(2)
+    expect(close).not.toHaveBeenCalled()
+    act(() => { window.dispatchEvent(new Event('popstate')) })
+    expect(close).toHaveBeenCalledTimes(1)
     act(() => root.unmount())
   })
 })

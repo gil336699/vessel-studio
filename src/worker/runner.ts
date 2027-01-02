@@ -65,7 +65,7 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
   let dirty = false, inFlight = false
   let rateSteps = 0, rateStart = 0, rate = 0
 
-  let dark = false, light: Light | null = null, resting = false
+  let dark = false, light: Light | null = null, resting = false, clock = 0
 
   // Wakes the attractors the light falls on and puts the rest to sleep. Whether any is awake.
   function shine(e: Engine): boolean {
@@ -116,8 +116,9 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
     const since = lastBatch ? Math.min(1000, started - lastBatch) : BATCH_MS
     lastBatch = started
     // Growing runs Speed steps per display frame, catching up when timers fire late; Step runs exactly its count.
-    // Nothing grows in the dark, nor where every lit attractor is out of reach: wait for the light to move.
-    if (dark && (!shine(e) || resting)) { current.timer = setTimeout(guarded(batch), BATCH_MS); flush(); return }
+    // Nothing grows in the dark, nor where every lit attractor is out of reach: wait for the light to move. With none
+    // left, Join's trees still meet.
+    if (dark && e.live > 0 && (!shine(e) || resting)) { current.timer = setTimeout(guarded(batch), BATCH_MS); flush(); return }
     const limit = current.remaining === null ? Math.max(current.perBatch, Math.round((current.perBatch * since) / BATCH_MS)) : Math.min(current.perBatch, current.remaining)
     const deadline = current.remaining === null ? Math.min(CATCH_UP_MS, Math.max(DEADLINE_MS, since / 2)) : DEADLINE_MS
     let steps = 0
@@ -126,6 +127,8 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
       if (!change) break
       for (const s of change.used) used.push(s)
       steps++
+      // The clock that leaf growth and fronts run on waits in the dark, so what's left grows in its usual order after.
+      if (dark) e.step = clock = Math.max(1, clock)
       if (e.done) break
       if (dark && ((!change.grew && !change.used.length && !change.linked) || e.idle >= REST_STEPS)) { resting = true; break }
     }
@@ -160,7 +163,7 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
         if (load.appear) next.appear.set(load.appear)
         gen = load.gen
         engine = next
-        dark = Boolean(load.dark); light = null; resting = false
+        dark = Boolean(load.dark); light = null; resting = false; clock = engine.step
         if (dark) shine(engine)
         // The page already has this state; the first frame it needs is the next change. With leaf growth, it doesn't
         // know how many attractors are still to appear, so an empty frame tells it.
@@ -175,7 +178,13 @@ export function createRunner(post: (message: FromRunner, transfer: Transferable[
     if (!e) return
     switch (message.kind) {
       case 'params': e.setParams(message.params); resting = false; dirty = true; flush(); return
-      case 'light': light = message.light; resting = false; e.idle = 0; return
+      case 'light': {
+        // A camera reports a steady lamp again and again: only a light that moved is a new one.
+        const a = light, b = message.light
+        if (a && b && Math.hypot(a.x - b.x, a.y - b.y) < 0.03 * b.r && Math.abs(a.r - b.r) < 0.05 * b.r) return
+        light = b; resting = false; e.idle = 0
+        return
+      }
       case 'speed': if (run) run.perBatch = Math.max(1, message.perBatch); return
       case 'play':
         if (run) clearTimeout(run.timer)

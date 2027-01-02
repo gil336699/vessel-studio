@@ -5,6 +5,7 @@
 // This file loads only when the experiment is opened.
 import type { Settings } from '../lib/settings'
 import { attractorRadius } from '../lib/style'
+import { touchFirst } from '../lib/touch'
 
 // Where the light falls on the sheet, in millimetres.
 export type Light = { x: number; y: number; r: number }
@@ -107,16 +108,16 @@ export class LampCamera {
 // Why the camera can't be used, in words.
 export function cameraProblem(error: unknown): string {
   const name = error instanceof Error || error instanceof DOMException ? error.name : ''
-  const why = name === 'NotAllowedError' ? 'The camera isn’t allowed for this page.' : name === 'NotFoundError' ? 'This device has no camera.' : name === 'NotReadableError' ? 'Another app is using the camera.' : 'The camera couldn’t be used.'
-  return `${why} Use pointer does the same without it.`
+  const why = name === 'NotAllowedError' ? 'The camera isn’t allowed for this page.' : name === 'NotFoundError' ? 'This device has no camera.' : name === 'NotReadableError' ? 'The camera couldn’t be started; another app may be using it.' : 'The camera couldn’t be used.'
+  return `${why} ${touchFirst() ? 'Use finger' : 'Use pointer'} does the same without it.`
 }
 
 // Dusk over the sheet, with the light let in and the attractors it wakes. Drawn in sheet millimetres.
 export function paintDusk(ctx: CanvasRenderingContext2D, light: Light | null, s: Pick<Settings, 'width' | 'height' | 'segment'>, attractors: Float64Array, used: Uint8Array) {
   const dark = (a: number) => `rgba(14, 20, 38, ${a})`
-  if (!light) { ctx.fillStyle = dark(0.6); ctx.fillRect(0, 0, s.width, s.height); return }
+  if (!light) { ctx.fillStyle = dark(0.5); ctx.fillRect(0, 0, s.width, s.height); return }
   const g = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.r * 1.25)
-  g.addColorStop(0, 'rgba(255, 196, 92, 0.3)'); g.addColorStop(0.6, 'rgba(255, 196, 92, 0.14)'); g.addColorStop(0.8, dark(0.12)); g.addColorStop(1, dark(0.6))
+  g.addColorStop(0, 'rgba(255, 196, 92, 0.3)'); g.addColorStop(0.6, 'rgba(255, 196, 92, 0.14)'); g.addColorStop(0.8, dark(0.1)); g.addColorStop(1, dark(0.5))
   ctx.fillStyle = g
   ctx.fillRect(0, 0, s.width, s.height)
   const dot = Math.max(attractorRadius(s.segment), shortSide(s) * 0.0018)

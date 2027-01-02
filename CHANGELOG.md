@@ -6,8 +6,8 @@ An experiment, Lamplight, and fixes from a QA of the features not tested before:
 
 **Experiment: Lamplight** (Grow › Experiments)
 
-- The sheet goes dark, and veins grow only toward your light. Move a real lamp or a phone's torch in front of the camera, or hold the pointer down. Put the light out and growth stops.
-- The browser asks before the camera is used, its picture stays on your device, and **Use pointer** does the same without it. What grows is an ordinary design, one Undo brings back what was there, and nothing else changes if you never open it.
+- The sheet goes dark, and veins grow only toward your light. Move a real lamp or a phone's torch in front of the camera, or press and hold on the sheet. Put the light out and growth stops.
+- The browser asks before the camera is used, its picture stays on your device, and **Use pointer** (**Use finger** on a touch screen) does the same without it. What grows is an ordinary design, one Undo brings back what was there, and nothing else changes if you never open it.
 
 **Fixes**
 
@@ -16,6 +16,7 @@ An experiment, Lamplight, and fixes from a QA of the features not tested before:
 - **Warnings go when they no longer apply.** A warning about an import or a picture stayed after Undo or the next change, for as long as the page was open.
 - **On an iPhone, tapping a number or a menu no longer zooms the page in.**
 - **At window widths of 900 to 1,199 px, the counts in the status aren't cut off.**
+- **Back always closes what's open.** When one thing opened just as a dialog closed, Back could leave the page instead.
 - The File tab no longer promises a layer of joins for interwoven systems, which have none, and an experiment that loads on the second try no longer says it couldn't be loaded.
 
 ## 1.10.0 2026-12-30

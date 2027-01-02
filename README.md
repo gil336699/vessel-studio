@@ -197,16 +197,16 @@ Grow › Experiments › **Bite it** turns the design round: you stop being its 
 
 ### Experiment: Lamplight
 
-Grow › Experiments › **Use a lamp** or **Use pointer** puts the sheet in the dark. Veins grow only toward the attractors your light falls on, so you lead them, as a window leads a houseplant.
+Grow › Experiments › **Use pointer** (**Use finger** on a touch screen) or **Use camera** puts the sheet in the dark. Veins grow only toward the attractors your light falls on, so you lead them, as a window leads a houseplant.
 
 - **With a real lamp:** the browser asks for the camera first. Then move a lamp or a phone's torch in front of it: the sheet is a looking glass, so moving the lamp to your right moves the light right. A nearer lamp lights more. The app follows the largest bright patch it sees, so a bright window behind you can win; the small picture shows what the camera sees.
-- **With the pointer:** press and hold on the sheet to shine. On a touch screen, hold a finger down. By keyboard, the arrow keys move the lamp (Shift for longer steps) and holding Enter shines it.
-- **In the dark nothing grows,** and the steps stand still. Far from any vein, a light draws one straight stem to it, which branches once it's there.
+- **With the pointer:** press and hold on the sheet to shine. On a touch screen, hold a finger down: the light is just above it. By keyboard, the arrow keys move the lamp (Shift for longer steps) and holding Enter shines it.
+- **In the dark nothing grows.** Steps by lamplight aren't counted in Measurements. Far from any vein, a light draws straight stems to it, which branch once they're there (not with **Limit attraction distance** on: then only veins near the light feel it).
 - **Unfinished veins grow on** from where they are. Finished ones start again from their roots, after asking.
-- **Done, Esc, Pause or the browser's Back** puts the lamp away and turns the camera off. What grew is an ordinary design: **Grow** fills in the rest, one **Undo** brings back the veins from before, and it saves and exports like any other.
+- **Done, Esc, Pause or the browser's Back** puts the lamp away and turns the camera off. What grew is an ordinary design: **Grow** fills in the rest in its usual order, main veins first, one **Undo** brings back the veins from before, and it saves and exports like any other.
 - **The camera's picture stays on your device.** It's looked at about 15 times a second, at 64 × 48 pixels, and never saved or sent.
 
-It's a drawing rule, not a model of a plant: a real shoot bends because its shaded side grows faster. In computer graphics, [Pałubicki et al. (2009)](https://algorithmicbotany.org/papers/selforg.sig2009.html) grow trees whose buds compete for light and space, and in Sommerer and Mignonneau's installation [*Phototropy*](http://www.medienkunstnetz.de/works/phototropy/) (1994–95) visitors led virtual insects with a real lamp.
+It's a drawing rule, not a model of a plant: a real shoot bends because its shaded side grows faster. In computer graphics, [Pałubicki et al. (2009)](https://algorithmicbotany.org/papers/selforg.sig2009.html) grow trees whose buds compete for light or space, and lead them with a brush that sets out attractors as it moves, the closest to this. In Sommerer and Mignonneau's installation [*Phototropy*](https://interface.ufg.ac.at/christa-laurent/Phototropy.html) (1994–95) visitors led virtual insects with a real lamp.
 
 ## Keyboard shortcuts
 

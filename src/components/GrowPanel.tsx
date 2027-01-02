@@ -4,6 +4,7 @@ import type { Coupling, PullMode } from '../veins/engine'
 import { interweaving, joining, LIMITS, PRESETS, SYSTEM_NAMES, type PresetName, type Settings } from '../lib/settings'
 import { decimals, toUnits, trimZeros, UNIT_LABEL } from '../lib/units'
 import { Button, RangeField, Section, Segmented, SliderField, SwitchField, type Option } from './Controls'
+import { touchFirst } from '../lib/touch'
 import { Icon } from './Icon'
 import type { Change } from './ShapePanel'
 
@@ -130,14 +131,14 @@ export const GrowPanel = memo(function GrowPanel({ s, change, onPreset, onShuffl
     </Section>
 
     <Section title="Experiments" folded="Bite it, Lamplight">
-      <p className="hint">Be the caterpillar. Eat some veins, and those cut off from their root dry out. Then the design grows back from what’s left. Try it on Leaf, then on Leaf with loops.</p>
+      <p className="hint"><b>Bite it.</b> Be the caterpillar. Eat some veins, and those cut off from their root dry out. Then the design grows back from what’s left. Try it on Leaf, then on Leaf with loops.</p>
       <div className="button-row single">
         <Button pressed={biting} unavailable={noBite} tip="Drag across the grown veins to eat them, and watch them grow back; Undo takes each bite back." onClick={onBite}>Bite it</Button>
       </div>
-      <p className="hint experiment">Lamplight: grow in the dark, and only toward your light. Move a real lamp in front of the camera, or use the pointer. The camera’s picture stays on this device.</p>
+      <p className="hint experiment"><b>Lamplight.</b> Veins grow only where you shine a light: {touchFirst() ? 'hold a finger' : 'press and hold'} on the sheet, or move a real lamp in front of the camera. The camera’s picture stays on this device.</p>
       <div className="button-row one-line">
-        <Button pressed={lamp === 'camera'} unavailable={noLamp} tip="Lead the veins with a real lamp or a phone’s torch: the browser asks for the camera first, and Undo brings your veins back." onClick={() => onLamp('camera')}>Use a lamp</Button>
-        <Button pressed={lamp === 'lamp'} unavailable={noLamp} tip="The pointer is the lamp, with no camera: hold it down to shine; Undo brings your veins back." onClick={() => onLamp('lamp')}>Use pointer</Button>
+        <Button pressed={lamp === 'lamp'} unavailable={noLamp} tip="You hold the lamp, with no camera: press and hold on the sheet to shine; Undo brings your veins back." onClick={() => onLamp('lamp')}>{touchFirst() ? 'Use finger' : 'Use pointer'}</Button>
+        <Button pressed={lamp === 'camera'} unavailable={noLamp} tip="Lead the veins with a real lamp or a phone’s torch: the browser asks for the camera first, and Undo brings your veins back." onClick={() => onLamp('camera')}>Use camera</Button>
       </div>
     </Section>
   </>

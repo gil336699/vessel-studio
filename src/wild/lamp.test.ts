@@ -50,8 +50,8 @@ describe('growing in the dark', () => {
   afterEach(() => vi.useRealTimers())
 
   // Runs the worker by lamplight: each light for so many screen updates. What the page would hold after each.
-  function lit(preset: PresetName, lights: [Light | null, number][], load = {}) {
-    const d = freshDesign({ ...applyPreset(DEFAULTS, preset), count: 1500 }, null, null)
+  function lit(preset: PresetName, lights: [Light | null, number][], load = {}, more = {}) {
+    const d = freshDesign({ ...applyPreset(DEFAULTS, preset), count: 1500, ...more }, null, null)
     let clock = 0
     const x = Array.from(d.growth.x), y = Array.from(d.growth.y), used = new Set<number>(), got: FromRunner[] = [], counts: number[] = []
     const runner = createRunner(m => {
@@ -96,10 +96,25 @@ describe('growing in the dark', () => {
     expect(mean(x.slice(counts[1] + 100))).toBeGreaterThan(105)
     expect(got.some(m => m.kind === 'stopped')).toBe(false)
   })
-  it('rests, rather than ends or spins, where the lit attractors can’t be reached', () => {
-    const { steps, got } = lit('leaf', [[left, 1500], [left, 300]])
-    expect(steps[1] - steps[0]).toBeLessThan(420)
-    expect(got.some(m => m.kind === 'stopped')).toBe(false)
+  it('rests, rather than ends or spins, where nothing lit is left to reach, though a camera reports the lamp again and again', () => {
+    for (const preset of ['leaf', 'loops', 'interweave'] as const) {
+      const { got } = lit(preset, [[left, 1500]])
+      const before = got.length
+      const again = lit(preset, [[left, 1500], ...Array.from({ length: 100 }, (_, i): [Light, number] => [{ ...left, x: left.x + (i % 2) * 0.1 }, 4])])
+      expect(again.got.length, preset).toBe(before)
+      expect(got.some(m => m.kind === 'stopped')).toBe(false)
+    }
+  })
+  it('leaves leaf growth’s clock where it was, so the rest grows main veins first', () => {
+    const { steps, counts } = lit('leaf', [[left, 400]])
+    expect(counts[0]).toBeGreaterThan(200)
+    expect(steps).toEqual([1])
+  })
+  it('ends with Join too, once every attractor is used up', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { got } = lit('join', [[{ x: 105, y: 148, r: 400 }, 1500]], {}, { seed })
+      expect(got.some(m => m.kind === 'stopped'), `seed ${seed}`).toBe(true)
+    }
   })
   it('ends as reached once the light has been everywhere', () => {
     const { got } = lit('arterial', [[{ x: 105, y: 148, r: 400 }, 1500]])

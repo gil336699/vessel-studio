@@ -334,7 +334,7 @@ details[open] > summary::after { transform: rotate(45deg); }
 .view-caption[data-wild='true'] { flex-wrap: nowrap; align-items: center; }
 .view-caption .bite-done { min-height: 28px; padding: 0 14px; font-size: 12px; pointer-events: auto; background: var(--glass-dense); box-shadow: var(--selected-shadow); }
 /* Lamplight: what the camera sees, as in a looking glass. */
-.lamp-view { width: 112px; height: 84px; overflow: hidden; border-radius: var(--r-group); box-shadow: var(--selected-shadow); background: #000; }
+.lamp-view { width: 112px; height: 84px; overflow: hidden; border-radius: var(--r-group); box-shadow: var(--selected-shadow); background: #000; border: 1.5px solid rgba(255, 255, 255, .7); }
 .lamp-view video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .stage-canvas canvas:focus-visible { outline-offset: -3px; }
 

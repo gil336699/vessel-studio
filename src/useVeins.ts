@@ -143,6 +143,7 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
       const c = new GrowthClient(onMessage)
       client.current = c
       const d = committed.current
+      darkRef.current = false
       c.load({ gen: ++gen.current, rings: shapeRings(d.settings, d.imported), attractors: d.attractors, params: growthParams(d.settings), roots: d.roots, state: engineState(d.growth) })
     }
     const onMessage = (message: FromRunner) => {
@@ -321,6 +322,18 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
     return next
   }, [remember, current, commit, load])
 
+  // Puts back the veins from before regrow, given the design it returned, as if it never ran; changes since then stay.
+  const putBack = useCallback(async (from: Design) => {
+    await halt()
+    const cur = current(), past = history.current.past
+    const at = past.findIndex(d => d.growth === from.growth)
+    if (at >= 0 && at === past.length - 1) { history.current = { ...history.current, past: past.slice(0, -1) }; syncHistory() }
+    const next = { ...cur, growth: from.growth }
+    commit(next)
+    load(next)
+  }, [halt, current, commit, load])
+  const before = useCallback(() => history.current.past.at(-1), [])
+
   const shine = useCallback((light: Light | null) => { if (darkRef.current) client.current?.light(light) }, [])
 
   const step = useCallback(() => {
@@ -405,7 +418,7 @@ export function useVeins(initial: () => { design: Design; saved: boolean }, setS
 
   return {
     design, stats, net, mirror, running, stopping, unsaved, canUndo, canRedo,
-    current, change, pictureChanged, play, regrow, shine, step, pause, reset, undo, redo, addRoot, setRoots, replace, markSaved,
+    current, change, pictureChanged, play, regrow, putBack, before, shine, step, pause, reset, undo, redo, addRoot, setRoots, replace, markSaved,
   }
 }
 

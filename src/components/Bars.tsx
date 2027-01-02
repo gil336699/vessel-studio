@@ -23,14 +23,14 @@ const TOOL_CAPTION: Record<Tool, string> = {
   pan: 'Drag to move the view · Scroll or pinch to zoom · Esc for Roots',
   bite: 'Drag across veins to eat them · Scroll to zoom',
   lamp: 'Press and hold on the sheet to shine · Veins grow toward the light',
-  camera: 'Shine a lamp or a phone’s torch at the camera · Veins grow toward the light',
+  camera: 'Point a phone’s torch at the camera',
 }
 const TOUCH_CAPTION: Record<Tool, string> = {
   roots: 'Tap to add a root · Drag one to move it · Press and hold one to remove it · Pinch to zoom, two fingers to pan',
   pan: 'Drag to move the view · Pinch to zoom',
   bite: 'Drag to eat veins · Pinch to zoom',
-  lamp: 'Hold a finger on the sheet to shine',
-  camera: 'Face a lamp, and veins grow to it',
+  lamp: 'Hold a finger down: the light is just above it',
+  camera: 'Point a torch at the camera',
 }
 
 export type ViewKey = 'showVeins' | 'showAttractors' | 'showBoundary' | 'showRoots'
@@ -43,8 +43,9 @@ const VIEW: { key: ViewKey; label: string; name: string; shortcut: string; tip: 
 ]
 
 // system: the system the next root starts, with two or three.
-export function ViewBar({ tool, setTool, s, system, setSystem, toggle, zoom, onFit, onZoom }: {
-  tool: Tool; setTool: (tool: Tool) => void; s: Settings; system: number; setSystem: (t: number) => void
+// hint: what the experiment says now, in place of the tool's caption.
+export function ViewBar({ hint, tool, setTool, s, system, setSystem, toggle, zoom, onFit, onZoom }: {
+  hint: string | null; tool: Tool; setTool: (tool: Tool) => void; s: Settings; system: number; setSystem: (t: number) => void
   toggle: (key: ViewKey) => void; zoom: number; onFit: () => void; onZoom: (factor: number) => void
 }) {
   return <div className="viewport-bars">
@@ -67,7 +68,7 @@ export function ViewBar({ tool, setTool, s, system, setSystem, toggle, zoom, onF
         <Button className="icon-button zoom-step" label="Zoom in" shortcut="+" tip="Zoom in." onClick={() => onZoom(1.25)}><Icon name="plus" /></Button>
       </div>
     </div>
-    <div className="view-caption" data-wild={isWild(tool)}><span>{(touchFirst() ? TOUCH_CAPTION : TOOL_CAPTION)[tool]}</span>
+    <div className="view-caption" data-wild={isWild(tool)}><span>{hint ?? (touchFirst() ? TOUCH_CAPTION : TOOL_CAPTION)[tool]}</span>
       {isWild(tool) && <Button className="bite-done" shortcut="Esc" tip={`Leave the experiment. What grew stays; Undo brings back the veins from before ${tool === 'bite' ? 'a bite' : 'the lamp'}.`} onClick={() => setTool('roots')}>Done</Button>}</div>
   </div>
 }
@@ -137,7 +138,7 @@ export const Inspector = memo(function Inspector({ s, stats, net, attractors, ro
     ['Total length', formatLong(n.length, s.units), 'Length of every vein drawn and exported, to estimate plotter or laser time.'],
     ['Widest vein', widest ? L(widest) : '—', 'The widest vein, near the roots; Max width caps it, and a lower Murray exponent thickens veins faster.'],
     ['Segment', L(s.segment), 'Distance between neighbouring vein points.'],
-    ['Steps', stats.step.toLocaleString(), 'Growth steps since the roots.'],
+    ['Steps', stats.step.toLocaleString(), 'Growth steps since the roots, not counting those by lamplight.'],
     ['Speed', stats.rate ? `${Math.round(stats.rate).toLocaleString()} steps/s` : '—', 'Steps per second while growing.'],
   ]
   return <section className="measurements" aria-labelledby="measure-title">

@@ -20,6 +20,8 @@ type View = { zoom: number; panX: number; panY: number }
 const MOUTH = 14, MOUTH_SHARE = 0.04
 // The pointer's pool of light, as a share of the sheet's shorter side.
 const LAMP_SHARE = 0.15
+// Under a finger the light is at least this wide, and this far above it, so it isn't hidden.
+const FINGER_PX = 26, FINGER_LIFT = 46
 
 type Drag =
   | { kind: 'bite'; id: number }
@@ -95,7 +97,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
   const originX = useCallback((s: number, pan: number) => centerX - (settings.width / 2) * s + pan, [centerX, settings.width])
   const originY = useCallback((s: number, pan: number) => centerY - (settings.height / 2) * s + pan, [centerY, settings.height])
   const scale = fitScale * view.zoom
-  const mouthPx = tool === 'lamp' ? LAMP_SHARE * Math.min(settings.width, settings.height) * scale : Math.max(4, Math.min(MOUTH, MOUTH_SHARE * Math.min(settings.width, settings.height) * fitScale))
+  const mouthPx = tool === 'lamp' ? Math.max(LAMP_SHARE * Math.min(settings.width, settings.height) * scale, touchFirst() ? FINGER_PX : 0) : Math.max(4, Math.min(MOUTH, MOUTH_SHARE * Math.min(settings.width, settings.height) * fitScale))
   const ox = originX(scale, view.panX), oy = originY(scale, view.panY)
 
   useEffect(() => onZoom(view.zoom), [view.zoom, onZoom])
@@ -144,6 +146,8 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     const r = box.current!.getBoundingClientRect()
     return [(clientX - r.left - ox) / scale, (clientY - r.top - oy) / scale] as const
   }, [ox, oy, scale])
+
+  const lift = (event: React.PointerEvent) => (tool === 'lamp' && event.pointerType === 'touch' ? FINGER_LIFT : 0)
 
   const zoomAround = useCallback((factor: number, clientX?: number, clientY?: number) => {
     const r = box.current?.getBoundingClientRect()
@@ -245,7 +249,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       return
     }
     if (event.button !== 0) return
-    const [x, y] = toWorld(event.clientX, event.clientY)
+    const [x, y] = toWorld(event.clientX, event.clientY - lift(event))
     if (tool === 'camera') return
     if (tool === 'bite' || tool === 'lamp') {
       const px = mouthPx
@@ -302,7 +306,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
     if (d?.kind === 'pan') { setView(v => ({ ...v, panX: d.panX + event.clientX - d.startX, panY: d.panY + event.clientY - d.startY })); return }
     // A press that moves is a drag, not a tap, so it adds no root.
     if (d?.kind === 'tap' && Math.hypot(event.clientX - d.clientX, event.clientY - d.clientY) > 8) drag.current = null
-    const [x, y] = toWorld(event.clientX, event.clientY)
+    const [x, y] = toWorld(event.clientX, event.clientY - lift(event))
     if (d?.kind === 'root') {
       // A finger wobbles: a press that stays within 8 px holds the root still, for press and hold.
       if (d.touch && !d.moved && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 8) return
@@ -339,7 +343,7 @@ export function Stage({ scene, settings, roots, region, tool, frameRef, controlR
       setMoving(null)
       setCursor(space.current.down ? 'grab' : toolCursor)
       if (d?.kind === 'bite') {
-        const [x, y] = toWorld(event.clientX, event.clientY)
+        const [x, y] = toWorld(event.clientX, event.clientY - lift(event))
         onBite(event.type === 'pointerup' ? { phase: 'end', x, y, r: 0 } : { phase: 'cancel' })
         if (event.pointerType === 'touch') setMouth(null)
       }
